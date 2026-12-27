@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+:root {
+  --bg-blush: #FFF7F9;
+  --surface-card: #FFFFFF;
+  --surface-tint: #FFF0F4;
+  --surface-rose-soft: #FCE7EE;
+  --border-soft: #F3DCE3;
+  --rose-primary: #D64572;
+  --rose-primary-hover: #BD355F;
+  --plum-text: #2E1A22;
+  --rose-muted: #7A5965;
+}
+
+@theme inline {
+  --color-background: var(--bg-blush);
+  --color-foreground: var(--plum-text);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-blush);
+  color: var(--plum-text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Slashed zeros for phone numbers, prices, and order IDs */
+.slashed-zero {
+  font-variant-numeric: slashed-zero tabular-nums;
+}
+
+/* Multi-stop eased hero & surface gradients */
+.bg-rose-hero-mesh {
+  background-color: #FFF7F9;
+  background-image:
+    radial-gradient(
+      80% 65% at 88% 12%,
+      rgba(214, 69, 114, 0.14) 0%,
+      rgba(214, 69, 114, 0.08) 32%,
+      rgba(214, 69, 114, 0.025) 64%,
+      rgba(214, 69, 114, 0) 100%
+    ),
+    radial-gradient(
+      70% 60% at 12% 85%,
+      rgba(243, 220, 227, 0.72) 0%,
+      rgba(243, 220, 227, 0.42) 38%,
+      rgba(243, 220, 227, 0.12) 72%,
+      rgba(243, 220, 227, 0) 100%
+    ),
+    linear-gradient(
+      165deg,
+      #FFF7F9 0%,
+      #FFF3F6 35%,
+      #FFF0F4 68%,
+      #FFF7F9 100%
+    );
+}
+
+.bg-rose-cta-gradient {
+  background-image: linear-gradient(
+    135deg,
+    #DE5580 0%,
+    #D64572 38%,
+    #C63965 74%,
+    #B42D57 100%
+  );
+}
+
+.bg-rose-cta-gradient:hover {
+  background-image: linear-gradient(
+    135deg,
+    #D64572 0%,
+    #C63965 40%,
+    #B42D57 78%,
+    #A2244B 100%
+  );
+}
+
+/* Rose-tinted shadows */
+.shadow-rose-card {
+  box-shadow:
+    0 1px 2px rgba(46, 26, 34, 0.04),
+    0 8px 24px -6px rgba(214, 69, 114, 0.10),
+    0 18px 38px -14px rgba(122, 89, 101, 0.08);
+}
+
+.shadow-rose-card-hover {
+  box-shadow:
+    0 2px 4px rgba(46, 26, 34, 0.05),
+    0 14px 32px -6px rgba(214, 69, 114, 0.18),
+    0 24px 48px -12px rgba(122, 89, 101, 0.12);
+}
+
+.shadow-rose-button {
+  box-shadow:
+    0 4px 12px -2px rgba(180, 45, 87, 0.34),
+    0 10px 22px -6px rgba(214, 69, 114, 0.28);
+}
+
+.shadow-rose-sheet {
+  box-shadow:
+    0 -10px 40px -8px rgba(46, 26, 34, 0.14),
+    0 -4px 18px -4px rgba(214, 69, 114, 0.12);
+}
+
+/* Hanging punctuation for editorial quotes */
+.hanging-quote {
+  hanging-punctuation: first last;
+}
