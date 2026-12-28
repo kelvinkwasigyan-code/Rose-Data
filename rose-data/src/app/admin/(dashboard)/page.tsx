@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import {
   Activity,
-  Database,
   History,
   Megaphone,
   PackageCheck,
@@ -158,38 +157,6 @@ export default function AdminOverviewPage() {
           </button>
         </div>
       )}
-
-      {/* Carrier & Gateway Health Strip */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#F3DCE3] bg-white px-4 py-3 shadow-rose-card">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#7A5965]">
-          Carrier &amp; Gateway Health:
-        </span>
-        {(["MTN", "Telecel", "AT"] as const).map((net) => {
-          const st = data?.health.networkStatuses[net] ?? "Normal";
-          const dot =
-            st === "Fast"
-              ? "bg-[#10B981]"
-              : st === "Delayed"
-                ? "bg-[#DC2626]"
-                : "bg-[#F59E0B]";
-          return (
-            <span
-              key={net}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1 text-xs font-semibold text-[#2E1A22]"
-            >
-              <span className={`h-2 w-2 rounded-full ${dot}`} />
-              {net}: {st}
-            </span>
-          );
-        })}
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1 text-xs font-semibold text-[#2E1A22]">
-          <Database className="h-3 w-3 text-[#D64572]" />
-          DB: {data?.health.supabaseDb ?? "—"}
-        </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1 text-xs font-semibold text-[#2E1A22]">
-          Paystack: {data?.health.paystackWebhook ?? "—"}
-        </span>
-      </div>
 
       {/* 4-Card Primary Bento KPI Strip */}
       <section

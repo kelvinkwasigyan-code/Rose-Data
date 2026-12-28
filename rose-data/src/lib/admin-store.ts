@@ -2,10 +2,7 @@ import {
   DEFAULT_STORE_SETTINGS,
   getWalletHealthStatus,
   MOCK_ADMIN_BUNDLES,
-  MOCK_ADMIN_ORDERS,
-  MOCK_AUDIT_LOGS,
   MOCK_PROMO_CODES,
-  MOCK_WEBHOOK_LOGS,
   type AdminBundle,
   type AdminOrder,
   type AdminOrderStatus,
@@ -22,13 +19,13 @@ import {
 } from "./bundle-server";
 import { getSupabaseAdmin } from "./supabase";
 
-// In-memory fallback stores used only when Supabase tables are not yet seeded
-let memoryOrders: AdminOrder[] = [...MOCK_ADMIN_ORDERS];
+// Live in-memory stores (empty until real orders/events arrive)
+let memoryOrders: AdminOrder[] = [];
 let memoryBundles: AdminBundle[] = [...MOCK_ADMIN_BUNDLES];
 let memoryPromos: PromoCode[] = [...MOCK_PROMO_CODES];
 let memorySettings: StorefrontSettings = { ...DEFAULT_STORE_SETTINGS };
-let memoryAuditLogs: AuditLogEntry[] = [...MOCK_AUDIT_LOGS];
-let memoryWebhookLogs: WebhookLogEntry[] = [...MOCK_WEBHOOK_LOGS];
+let memoryAuditLogs: AuditLogEntry[] = [];
+let memoryWebhookLogs: WebhookLogEntry[] = [];
 
 export async function recordAuditLog(
   actorEmail: string,
@@ -67,7 +64,7 @@ export async function getAuditLogs(): Promise<AuditLogEntry[]> {
       .order("created_at", { ascending: false })
       .limit(30);
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       return data.map((row) => ({
         id: row.id as string,
         actorEmail: row.actor_email as string,
@@ -133,7 +130,7 @@ export async function getWebhookLogs(): Promise<WebhookLogEntry[]> {
       .order("created_at", { ascending: false })
       .limit(60);
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       return data.map((row) => ({
         id: row.id as string,
         source: row.source === "bundle-server" ? "bundle-server" : "paystack",
@@ -269,7 +266,7 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
       .eq("active", true)
       .order("price_ghs", { ascending: true });
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       return data.map((row) => ({
         id: row.id as string,
         network: row.network as AdminBundle["network"],
@@ -413,7 +410,7 @@ export async function getPromoCodes(): Promise<PromoCode[]> {
       .select("*")
       .order("created_at", { ascending: false });
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       return data.map((row) => ({
         id: row.id as string,
         code: row.code as string,
@@ -495,7 +492,7 @@ export async function getAdminOrdersList(): Promise<{
       .order("created_at", { ascending: false })
       .limit(200);
 
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       const mapped: AdminOrder[] = data.map((row) => ({
         trackingCode: row.tracking_code as string,
         network: row.network as AdminOrder["network"],
