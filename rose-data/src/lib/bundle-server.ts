@@ -29,18 +29,61 @@ export function toBundleServerCode(bundleId: string): string {
 }
 
 function getConfig() {
-  const baseUrl =
-    process.env.BUNDLESERVER_API_URL?.replace(/\/+$/, "") ||
-    "https://bundleserver.com";
-  const apiKey = process.env.BUNDLESERVER_API_KEY;
+  const baseUrl = (
+    process.env.BUNDLE_SERVER_API_URL ||
+    process.env.BUNDLESERVER_API_URL ||
+    "https://bundleserver.com"
+  ).replace(/\/+$/, "");
+  const apiKey =
+    process.env.BUNDLE_SERVER_API_KEY || process.env.BUNDLESERVER_API_KEY;
   return { baseUrl, apiKey };
 }
 
 export function isBundleServerConfigured(): boolean {
-  return Boolean(process.env.BUNDLESERVER_API_KEY);
+  return Boolean(
+    process.env.BUNDLE_SERVER_API_KEY || process.env.BUNDLESERVER_API_KEY
+  );
 }
 
-interface ProviderBundleItem {
+export interface BundleServerWalletData {
+  reseller_id: string;
+  username: string;
+  business_name: string;
+  stock_balance_ghs: number;
+  earned_profit_ghs: number;
+  currency: string;
+}
+
+export async function getStockWalletBalance(): Promise<{
+  ok: boolean;
+  data?: BundleServerWalletData;
+  error?: string;
+}> {
+  const { baseUrl, apiKey } = getConfig();
+  if (!apiKey) return { ok: false, error: "BUNDLE_SERVER_API_KEY not set" };
+
+  try {
+    const res = await fetch(`${baseUrl}/api/v1/wallet`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      cache: "no-store",
+    });
+    const json = (await res.json()) as {
+      message?: string;
+      data?: BundleServerWalletData;
+    };
+    if (!res.ok || !json.data) {
+      return {
+        ok: false,
+        error: json.message ?? "Failed to fetch Stock Wallet balance",
+      };
+    }
+    return { ok: true, data: json.data };
+  } catch {
+    return { ok: false, error: "Network error contacting Bundle Server" };
+  }
+}
+
+export interface ProviderBundleItem {
   bundle_code: string;
   network: string;
   network_name?: string;
@@ -49,7 +92,9 @@ interface ProviderBundleItem {
   validity?: string;
 }
 
-export async function getBundleServerCatalog(): Promise<DataBundle[] | null> {
+export async function fetchAvailableBundles(): Promise<
+  (DataBundle & { wholesaleCostGhs: number })[] | null
+> {
   const { baseUrl, apiKey } = getConfig();
   if (!apiKey) return null;
 
@@ -59,24 +104,24 @@ export async function getBundleServerCatalog(): Promise<DataBundle[] | null> {
       cache: "no-store",
     });
     const json = (await res.json()) as {
-      status?: string;
       data?: ProviderBundleItem[];
     };
     if (!res.ok || !Array.isArray(json.data)) return null;
 
-    const mapped: DataBundle[] = [];
+    const mapped: (DataBundle & { wholesaleCostGhs: number })[] = [];
     for (const item of json.data) {
       const network = fromBundleServerNetwork(item.network);
       if (!network) continue;
       const capacity = Number(item.capacity_gb);
-      const price = Number(item.wholesale_price_ghs);
-      if (!Number.isFinite(capacity) || !Number.isFinite(price)) continue;
+      const wholesale = Number(item.wholesale_price_ghs);
+      if (!Number.isFinite(capacity) || !Number.isFinite(wholesale)) continue;
 
       mapped.push({
         id: item.bundle_code,
         network,
         volume: `${capacity} GB`,
-        priceGhs: price,
+        wholesaleCostGhs: wholesale,
+        priceGhs: wholesale,
         validity: item.validity || "Non-Expiry",
         tagline: `Instant ${item.network_name || network} ${capacity} GB data pack`,
         popular: capacity === 5,
@@ -89,80 +134,7 @@ export async function getBundleServerCatalog(): Promise<DataBundle[] | null> {
   }
 }
 
-export async function getBundleServerWallet(): Promise<{
-  ok: boolean;
-  data?: {
-    reseller_id: string;
-    username: string;
-    business_name: string;
-    stock_balance_ghs: number;
-    earned_profit_ghs: number;
-    currency: string;
-  };
-  error?: string;
-}> {
-  const { baseUrl, apiKey } = getConfig();
-  if (!apiKey) return { ok: false, error: "BUNDLESERVER_API_KEY not set" };
-
-  try {
-    const res = await fetch(`${baseUrl}/api/v1/wallet`, {
-      headers: { Authorization: `Bearer ${apiKey}` },
-      cache: "no-store",
-    });
-    const json = (await res.json()) as {
-      status?: string;
-      message?: string;
-      data?: {
-        reseller_id: string;
-        username: string;
-        business_name: string;
-        stock_balance_ghs: number;
-        earned_profit_ghs: number;
-        currency: string;
-      };
-    };
-    if (!res.ok || !json.data) {
-      return { ok: false, error: json.message ?? "Failed to fetch wallet" };
-    }
-    return { ok: true, data: json.data };
-  } catch {
-    return { ok: false, error: "Network error contacting Bundle Server" };
-  }
-}
-
-export async function verifyBundleServerPhone(
-  phoneNumber: string,
-  network?: NetworkId
-): Promise<{ ok: boolean; data?: Record<string, unknown>; error?: string }> {
-  const { baseUrl, apiKey } = getConfig();
-  if (!apiKey) return { ok: false, error: "BUNDLESERVER_API_KEY not set" };
-
-  try {
-    const res = await fetch(`${baseUrl}/api/v1/verify`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        phone_number: phoneNumber,
-        ...(network ? { network } : {}),
-      }),
-    });
-    const json = (await res.json()) as Record<string, unknown>;
-    if (!res.ok) {
-      return {
-        ok: false,
-        error: (json.message as string) ?? "Verification failed",
-      };
-    }
-    return { ok: true, data: json };
-  } catch {
-    return { ok: false, error: "Network error verifying phone" };
-  }
-}
-
-export async function placeBundleServerOrder(params: {
+export async function dispatchBundleServerOrder(params: {
   network: NetworkId;
   bundleId: string;
   recipientPhone: string;
@@ -197,7 +169,6 @@ export async function placeBundleServerOrder(params: {
     });
 
     const json = (await res.json().catch(() => ({}))) as {
-      status?: string;
       message?: string;
       reference?: string;
       order_status?: string;
@@ -234,9 +205,10 @@ export async function placeBundleServerOrder(params: {
   }
 }
 
-export async function getBundleServerOrderStatus(reference: string): Promise<{
+export async function checkBundleServerOrderStatus(reference: string): Promise<{
   ok: boolean;
   status?: string;
+  providerReference?: string;
   failureReason?: string | null;
 }> {
   const { baseUrl, apiKey } = getConfig();
@@ -251,12 +223,17 @@ export async function getBundleServerOrderStatus(reference: string): Promise<{
       }
     );
     const json = (await res.json()) as {
-      data?: { status?: string; failure_reason?: string | null };
+      data?: {
+        reference?: string;
+        status?: string;
+        failure_reason?: string | null;
+      };
     };
     if (!res.ok || !json.data) return { ok: false };
     return {
       ok: true,
       status: json.data.status,
+      providerReference: json.data.reference,
       failureReason: json.data.failure_reason ?? null,
     };
   } catch {

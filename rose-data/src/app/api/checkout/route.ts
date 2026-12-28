@@ -8,9 +8,9 @@ import {
   type OrderRecord,
 } from "@/data/bundles";
 import {
-  getBundleServerCatalog,
+  fetchAvailableBundles,
   isBundleServerConfigured,
-} from "@/lib/bundleserver";
+} from "@/lib/bundle-server";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
@@ -27,7 +27,7 @@ interface CheckoutRequestBody {
 const GHANA_PHONE_REGEX = /^0[235][0-9]{8}$/;
 
 async function findBundle(bundleId: string): Promise<DataBundle | null> {
-  const providerCatalog = await getBundleServerCatalog();
+  const providerCatalog = await fetchAvailableBundles();
   if (providerCatalog) {
     const match = providerCatalog.find(
       (item) => item.id.toUpperCase() === bundleId.toUpperCase()

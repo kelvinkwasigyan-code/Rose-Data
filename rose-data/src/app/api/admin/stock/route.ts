@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
-  getBundleServerWallet,
+  getStockWalletBalance,
   isBundleServerConfigured,
-} from "@/lib/bundleserver";
+} from "@/lib/bundle-server";
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
@@ -16,7 +16,7 @@ export async function GET() {
     });
   }
 
-  const result = await getBundleServerWallet();
+  const result = await getStockWalletBalance();
   if (!result.ok || !result.data) {
     return NextResponse.json(
       {

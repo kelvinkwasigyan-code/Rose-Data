@@ -76,6 +76,10 @@ export function RoseDataStorefront() {
   const [isDark, setIsDark] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationBarOpen, setIsNotificationBarOpen] = useState(false);
+  const [marqueeText, setMarqueeText] = useState<string | undefined>(undefined);
+  const [marqueeEnabled, setMarqueeEnabled] = useState(true);
+  const [maintenanceMode, setMaintenanceMode] = useState(false);
+  const [maintenanceMessage, setMaintenanceMessage] = useState("");
 
   useEffect(() => {
     fetch("/api/bundles")
@@ -85,6 +89,29 @@ export function RoseDataStorefront() {
           setBundles(data.bundles);
         }
       })
+      .catch(() => {});
+
+    fetch("/api/admin/storefront")
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            marqueeText?: string;
+            marqueeEnabled?: boolean;
+            maintenanceMode?: boolean;
+            maintenanceMessage?: string;
+          } | null
+        ) => {
+          if (!data) return;
+          if (data.marqueeText !== undefined) setMarqueeText(data.marqueeText);
+          if (data.marqueeEnabled !== undefined)
+            setMarqueeEnabled(data.marqueeEnabled);
+          if (data.maintenanceMode !== undefined)
+            setMaintenanceMode(data.maintenanceMode);
+          if (data.maintenanceMessage !== undefined)
+            setMaintenanceMessage(data.maintenanceMessage);
+        }
+      )
       .catch(() => {});
   }, []);
 
@@ -181,7 +208,7 @@ export function RoseDataStorefront() {
 
   return (
     <div className="flex min-h-svh w-full flex-col overflow-x-clip bg-[var(--bg-blush)] text-[var(--plum-text)] transition-colors duration-200">
-      <AnnouncementMarquee />
+      <AnnouncementMarquee text={marqueeText} enabled={marqueeEnabled} />
       <Navbar
         orderCount={unseenOrderCount}
         unreadAlertCount={unreadAlertCount}
@@ -196,11 +223,31 @@ export function RoseDataStorefront() {
 
       <main className="flex-1">
         <HeroSection />
-        <BundleGridSection
-          bundles={bundles}
-          networkStatuses={networkStatuses}
-          onSelectBundle={setSelectedBundle}
-        />
+        {maintenanceMode ? (
+          <section
+            id="bundles"
+            className="relative z-10 w-full border-y border-[var(--border-soft)] bg-white py-14 text-center"
+          >
+            <div className="mx-auto max-w-xl px-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#D64572]">
+                Scheduled Maintenance
+              </p>
+              <h2 className="mt-2 font-serif text-2xl font-semibold text-[#2E1A22] sm:text-3xl">
+                Checkouts temporarily paused
+              </h2>
+              <p className="mt-2 text-sm font-medium text-[#7A5965]">
+                {maintenanceMessage ||
+                  "We are performing brief scheduled maintenance. Order tracking remains online below."}
+              </p>
+            </div>
+          </section>
+        ) : (
+          <BundleGridSection
+            bundles={bundles}
+            networkStatuses={networkStatuses}
+            onSelectBundle={setSelectedBundle}
+          />
+        )}
         <OrderTrackerSection
           orders={orders}
           recentOrders={recentOrders}

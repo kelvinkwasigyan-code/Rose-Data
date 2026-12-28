@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { DATA_BUNDLES, type DataBundle, type NetworkId } from "@/data/bundles";
-import { getBundleServerCatalog } from "@/lib/bundleserver";
+import { fetchAvailableBundles } from "@/lib/bundle-server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 export async function GET() {
-  const providerBundles = await getBundleServerCatalog();
+  const providerBundles = await fetchAvailableBundles();
   if (providerBundles && providerBundles.length > 0) {
     return NextResponse.json({
       bundles: providerBundles,

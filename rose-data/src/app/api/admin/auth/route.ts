@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
 import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
-  isAdminAuthenticated,
+  getAdminSession,
+  SUPABASE_ACCESS_COOKIE,
 } from "@/lib/admin-auth";
+import { sendTelegramAlert } from "@/lib/telegram";
 
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
@@ -19,8 +22,11 @@ function getClientIp(request: Request): string {
 }
 
 export async function GET() {
-  const authenticated = await isAdminAuthenticated();
-  return NextResponse.json({ authenticated });
+  const session = await getAdminSession();
+  return NextResponse.json({
+    authenticated: session.authenticated,
+    actorEmail: session.actorEmail || null,
+  });
 }
 
 export async function POST(request: Request) {
@@ -29,31 +35,79 @@ export async function POST(request: Request) {
   const record = failedAttempts.get(ip);
 
   if (record && now < record.resetAt && record.count >= MAX_ATTEMPTS) {
+    void sendTelegramAlert("security", "Admin Login Rate-Limited", [
+      `IP: ${ip}`,
+      "5+ failed login attempts in 15 minutes",
+    ]);
     return NextResponse.json(
       { error: "Too many failed attempts. Try again in 15 minutes." },
       { status: 429 }
     );
   }
 
-  let body: { password?: string };
+  let body: { email?: string; password?: string };
   try {
-    body = (await request.json()) as { password?: string };
+    body = (await request.json()) as { email?: string; password?: string };
   } catch {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
 
+  const email = body.email?.trim();
+  const password = body.password ?? "";
+
+  // 1. Supabase Auth login when email is provided
+  const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const sbAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (email && sbUrl && sbAnon) {
+    const sbClient = createClient(sbUrl, sbAnon, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await sbClient.auth.signInWithPassword({
+      email,
+      password,
+    });
+    const role =
+      (data.user?.app_metadata?.role as string | undefined) ||
+      (data.user?.user_metadata?.role as string | undefined);
+
+    if (!error && data.session && role === "admin") {
+      failedAttempts.delete(ip);
+      const response = NextResponse.json({
+        authenticated: true,
+        actorEmail: data.user?.email ?? email,
+      });
+      response.cookies.set(SUPABASE_ACCESS_COOKIE, data.session.access_token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 12,
+      });
+      return response;
+    }
+
+    if (!error && data.user && role !== "admin") {
+      return NextResponse.json(
+        { error: "Account does not have the admin role." },
+        { status: 403 }
+      );
+    }
+  }
+
+  // 2. ADMIN_PASSWORD fallback check
   const configuredPassword = process.env.ADMIN_PASSWORD;
   if (!configuredPassword) {
     return NextResponse.json(
-      { error: "ADMIN_PASSWORD is not configured on the server." },
-      { status: 500 }
+      {
+        error:
+          "Invalid credentials or ADMIN_PASSWORD not configured in .env.local.",
+      },
+      { status: 401 }
     );
   }
 
-  const supplied = body.password ?? "";
-  const suppliedBuf = Buffer.from(supplied, "utf8");
+  const suppliedBuf = Buffer.from(password, "utf8");
   const expectedBuf = Buffer.from(configuredPassword, "utf8");
-
   const valid =
     suppliedBuf.length === expectedBuf.length &&
     timingSafeEqual(suppliedBuf, expectedBuf);
@@ -66,13 +120,14 @@ export async function POST(request: Request) {
     failedAttempts.set(ip, current);
 
     return NextResponse.json(
-      { error: "Incorrect admin password." },
+      { error: "Incorrect admin credentials." },
       { status: 401 }
     );
   }
 
   failedAttempts.delete(ip);
-  const token = createAdminSessionToken();
+  const actorEmail = email || "admin@rosedata.gh";
+  const token = createAdminSessionToken(actorEmail);
   if (!token) {
     return NextResponse.json(
       { error: "Unable to create admin session." },
@@ -80,7 +135,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const response = NextResponse.json({ authenticated: true });
+  const response = NextResponse.json({ authenticated: true, actorEmail });
+  void sendTelegramAlert("security", "Admin Signed In", [
+    `Actor: ${actorEmail}`,
+    `IP: ${ip}`,
+  ]);
   response.cookies.set(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -95,5 +154,6 @@ export async function POST(request: Request) {
 export async function DELETE() {
   const response = NextResponse.json({ authenticated: false });
   response.cookies.delete(ADMIN_COOKIE_NAME);
+  response.cookies.delete(SUPABASE_ACCESS_COOKIE);
   return response;
 }

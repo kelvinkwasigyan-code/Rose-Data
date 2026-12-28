@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NetworkId } from "@/data/bundles";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { sendTelegramAlert } from "@/lib/telegram";
 
 interface PaystackWebhookPayload {
   event?: string;
@@ -14,6 +15,7 @@ interface PaystackWebhookPayload {
       network?: NetworkId;
       bundle_id?: string;
       recipient_phone?: string;
+      recipient_name?: string;
     };
   };
 }
@@ -59,12 +61,21 @@ export async function POST(request: Request) {
       await supabase
         .from("orders")
         .update({
-          status: "confirmed",
+          status: "paid",
           payment_reference: reference ?? null,
-          estimated_delivery: "Dispatched to network gateway",
+          estimated_delivery: "Payment verified — dispatching via Bundle Server",
           updated_at: new Date().toISOString(),
         })
         .eq("tracking_code", trackingCode);
+    }
+
+    if (trackingCode) {
+      void sendTelegramAlert("new_paid", "New Paid Order", [
+        `Code: ${trackingCode}`,
+        `Network: ${payload.data?.metadata?.network ?? "Unknown"}`,
+        `Recipient: ${payload.data?.metadata?.recipient_phone ?? "Unknown"}`,
+        `Paystack Ref: ${reference ?? "N/A"}`,
+      ]);
     }
 
     if (
@@ -79,6 +90,7 @@ export async function POST(request: Request) {
         bundleId: payload.data.metadata.bundle_id,
         volume: "",
         recipientPhone: payload.data.metadata.recipient_phone,
+        customerName: payload.data.metadata.recipient_name,
       });
     }
   }

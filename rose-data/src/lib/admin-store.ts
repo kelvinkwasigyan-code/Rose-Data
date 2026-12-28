@@ -1,0 +1,456 @@
+import {
+  DEFAULT_STORE_SETTINGS,
+  getWalletHealthStatus,
+  MOCK_ADMIN_BUNDLES,
+  MOCK_ADMIN_ORDERS,
+  MOCK_AUDIT_LOGS,
+  MOCK_PROMO_CODES,
+  type AdminBundle,
+  type AdminOrder,
+  type AdminOrderStatus,
+  type AuditLogEntry,
+  type BundleServerWalletSummary,
+  type PromoCode,
+  type StorefrontSettings,
+} from "./admin-types";
+import {
+  fetchAvailableBundles,
+  getStockWalletBalance,
+  isBundleServerConfigured,
+} from "./bundle-server";
+import { getSupabaseAdmin } from "./supabase";
+
+// In-memory fallback stores used only when Supabase tables are not yet seeded
+let memoryOrders: AdminOrder[] = [...MOCK_ADMIN_ORDERS];
+let memoryBundles: AdminBundle[] = [...MOCK_ADMIN_BUNDLES];
+let memoryPromos: PromoCode[] = [...MOCK_PROMO_CODES];
+let memorySettings: StorefrontSettings = { ...DEFAULT_STORE_SETTINGS };
+let memoryAuditLogs: AuditLogEntry[] = [...MOCK_AUDIT_LOGS];
+
+export async function recordAuditLog(
+  actorEmail: string,
+  action: string,
+  target: string,
+  details: string
+): Promise<void> {
+  const entry: AuditLogEntry = {
+    id: `audit-${Date.now()}`,
+    actorEmail: actorEmail || "admin@rosedata.gh",
+    action,
+    target,
+    details,
+    createdAt: new Date().toISOString(),
+  };
+
+  memoryAuditLogs = [entry, ...memoryAuditLogs].slice(0, 50);
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("admin_audit_logs").insert({
+      actor_email: entry.actorEmail,
+      action: entry.action,
+      target: entry.target,
+      details: entry.details,
+    });
+  }
+}
+
+export async function getAuditLogs(): Promise<AuditLogEntry[]> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("admin_audit_logs")
+      .select("id, actor_email, action, target, details, created_at")
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (!error && data && data.length > 0) {
+      return data.map((row) => ({
+        id: row.id as string,
+        actorEmail: row.actor_email as string,
+        action: row.action as string,
+        target: row.target as string,
+        details: row.details as string,
+        createdAt: row.created_at as string,
+      }));
+    }
+  }
+  return memoryAuditLogs;
+}
+
+export async function getBundleServerStockSummary(): Promise<BundleServerWalletSummary> {
+  if (!isBundleServerConfigured()) {
+    const previewBalance = 245.5;
+    return {
+      configured: false,
+      businessName: "Bundle Server (Preview)",
+      balanceGhs: previewBalance,
+      earnedProfitGhs: 18.0,
+      status: getWalletHealthStatus(previewBalance),
+      note: "Preview balance — connect Bundle Server API for live stock",
+    };
+  }
+
+  const bs = await getStockWalletBalance();
+  if (bs.ok && bs.data) {
+    const balance = Number(bs.data.stock_balance_ghs);
+    return {
+      configured: true,
+      businessName: bs.data.business_name || "Bundle Server",
+      balanceGhs: balance,
+      earnedProfitGhs: Number(bs.data.earned_profit_ghs ?? 0),
+      status: getWalletHealthStatus(balance),
+      note: `Live Stock Wallet (${bs.data.username})`,
+    };
+  }
+
+  return {
+    configured: true,
+    businessName: "Bundle Server",
+    balanceGhs: 0,
+    earnedProfitGhs: 0,
+    status: "Critical",
+    note: bs.error ?? "Unable to fetch Stock Wallet balance",
+  };
+}
+
+export async function getStoreSettings(): Promise<StorefrontSettings> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("store_settings")
+      .select("*")
+      .eq("id", "default")
+      .maybeSingle();
+
+    if (!error && data) {
+      return {
+        marqueeText:
+          (data.marquee_text as string) ?? DEFAULT_STORE_SETTINGS.marqueeText,
+        marqueeEnabled: Boolean(data.marquee_enabled),
+        maintenanceMode: Boolean(data.maintenance_mode),
+        maintenanceMessage:
+          (data.maintenance_message as string) ??
+          DEFAULT_STORE_SETTINGS.maintenanceMessage,
+        paystackFeeMode:
+          data.paystack_fee_mode === "pass_to_customer"
+            ? "pass_to_customer"
+            : "absorb",
+        telegramChatId: (data.telegram_chat_id as string) ?? "",
+        alertEmail: (data.alert_email as string) ?? "",
+        alertNewPaid: Boolean(data.alert_new_paid),
+        alertFailed: Boolean(data.alert_failed),
+        alertSecurity: Boolean(data.alert_security),
+        alertLowStock: Boolean(data.alert_low_stock),
+      };
+    }
+  }
+  return memorySettings;
+}
+
+export async function saveStoreSettings(
+  patch: Partial<StorefrontSettings>
+): Promise<StorefrontSettings> {
+  const current = await getStoreSettings();
+  const next: StorefrontSettings = { ...current, ...patch };
+  memorySettings = next;
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("store_settings").upsert(
+      {
+        id: "default",
+        marquee_text: next.marqueeText,
+        marquee_enabled: next.marqueeEnabled,
+        maintenance_mode: next.maintenanceMode,
+        maintenance_message: next.maintenanceMessage,
+        paystack_fee_mode: next.paystackFeeMode,
+        telegram_chat_id: next.telegramChatId || null,
+        alert_email: next.alertEmail || null,
+        alert_new_paid: next.alertNewPaid,
+        alert_failed: next.alertFailed,
+        alert_security: next.alertSecurity,
+        alert_low_stock: next.alertLowStock,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" }
+    );
+  }
+
+  return next;
+}
+
+export async function getAdminBundles(): Promise<AdminBundle[]> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("bundles")
+      .select(
+        "id, network, volume, wholesale_cost_ghs, price_ghs, validity, tagline, in_stock, popular"
+      )
+      .eq("active", true)
+      .order("price_ghs", { ascending: true });
+
+    if (!error && data && data.length > 0) {
+      return data.map((row) => ({
+        id: row.id as string,
+        network: row.network as AdminBundle["network"],
+        volume: row.volume as string,
+        wholesaleCostGhs: Number(row.wholesale_cost_ghs ?? 0),
+        priceGhs: Number(row.price_ghs),
+        validity: row.validity as string,
+        tagline: row.tagline as string,
+        inStock: row.in_stock !== false,
+        popular: Boolean(row.popular),
+      }));
+    }
+  }
+  return memoryBundles;
+}
+
+export async function upsertAdminBundle(
+  bundle: AdminBundle
+): Promise<AdminBundle> {
+  const exists = memoryBundles.some((b) => b.id === bundle.id);
+  memoryBundles = exists
+    ? memoryBundles.map((b) => (b.id === bundle.id ? bundle : b))
+    : [bundle, ...memoryBundles];
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("bundles").upsert(
+      {
+        id: bundle.id,
+        network: bundle.network,
+        volume: bundle.volume,
+        wholesale_cost_ghs: bundle.wholesaleCostGhs,
+        price_ghs: bundle.priceGhs,
+        validity: bundle.validity,
+        tagline: bundle.tagline,
+        in_stock: bundle.inStock,
+        popular: Boolean(bundle.popular),
+        active: true,
+      },
+      { onConflict: "id" }
+    );
+  }
+  return bundle;
+}
+
+export async function deleteAdminBundle(id: string): Promise<void> {
+  memoryBundles = memoryBundles.filter((b) => b.id !== id);
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("bundles").update({ active: false }).eq("id", id);
+  }
+}
+
+export async function syncBundleBaseCosts(): Promise<{
+  synced: number;
+  bundles: AdminBundle[];
+  fromProvider: boolean;
+}> {
+  const providerCatalog = await fetchAvailableBundles();
+  const current = await getAdminBundles();
+
+  if (!providerCatalog || providerCatalog.length === 0) {
+    return { synced: 0, bundles: current, fromProvider: false };
+  }
+
+  const byId = new Map<string, AdminBundle>();
+  for (const b of current) {
+    byId.set(b.id.toUpperCase(), b);
+  }
+
+  let syncedCount = 0;
+  for (const p of providerCatalog) {
+    const key = p.id.toUpperCase();
+    const existing = byId.get(key);
+    const updated: AdminBundle = existing
+      ? {
+          ...existing,
+          wholesaleCostGhs: p.wholesaleCostGhs,
+          validity: p.validity || existing.validity,
+        }
+      : {
+          id: p.id,
+          network: p.network,
+          volume: p.volume,
+          wholesaleCostGhs: p.wholesaleCostGhs,
+          priceGhs: Number((p.wholesaleCostGhs * 1.15).toFixed(2)),
+          validity: p.validity,
+          tagline: p.tagline,
+          inStock: true,
+          popular: p.popular,
+        };
+    await upsertAdminBundle(updated);
+    byId.set(key, updated);
+    syncedCount += 1;
+  }
+
+  const updatedList = await getAdminBundles();
+  return { synced: syncedCount, bundles: updatedList, fromProvider: true };
+}
+
+export async function getPromoCodes(): Promise<PromoCode[]> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("promo_codes")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (!error && data && data.length > 0) {
+      return data.map((row) => ({
+        id: row.id as string,
+        code: row.code as string,
+        discountType:
+          row.discount_type === "flat" ? "flat" : "percent",
+        discountValue: Number(row.discount_value),
+        active: Boolean(row.active),
+        expiresAt: (row.expires_at as string) ?? "",
+        usageLimit:
+          row.usage_limit === null ? null : Number(row.usage_limit),
+        usedCount: Number(row.used_count ?? 0),
+      }));
+    }
+  }
+  return memoryPromos;
+}
+
+export async function createPromoCode(
+  input: Omit<PromoCode, "id" | "usedCount">
+): Promise<PromoCode> {
+  const created: PromoCode = {
+    ...input,
+    id: `promo-${Date.now()}`,
+    code: input.code.trim().toUpperCase(),
+    usedCount: 0,
+  };
+  memoryPromos = [created, ...memoryPromos];
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data } = await supabase
+      .from("promo_codes")
+      .insert({
+        code: created.code,
+        discount_type: created.discountType,
+        discount_value: created.discountValue,
+        active: created.active,
+        expires_at: created.expiresAt || null,
+        usage_limit: created.usageLimit,
+      })
+      .select("id")
+      .single();
+    if (data?.id) created.id = data.id as string;
+  }
+
+  return created;
+}
+
+export async function togglePromoCode(
+  id: string,
+  active: boolean
+): Promise<void> {
+  memoryPromos = memoryPromos.map((p) => (p.id === id ? { ...p, active } : p));
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("promo_codes").update({ active }).eq("id", id);
+  }
+}
+
+export async function deletePromoCode(id: string): Promise<void> {
+  memoryPromos = memoryPromos.filter((p) => p.id !== id);
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("promo_codes").delete().eq("id", id);
+  }
+}
+
+export async function getAdminOrdersList(): Promise<{
+  orders: AdminOrder[];
+  fromDatabase: boolean;
+}> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("orders")
+      .select(
+        "tracking_code, network, bundle_id, bundle_volume, wholesale_cost_ghs, price_ghs, recipient_phone, recipient_name, gift_note, payment_method, payment_reference, provider_reference, admin_note, status, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    if (!error && data && data.length > 0) {
+      const mapped: AdminOrder[] = data.map((row) => ({
+        trackingCode: row.tracking_code as string,
+        network: row.network as AdminOrder["network"],
+        bundleId: row.bundle_id as string,
+        bundleVolume: row.bundle_volume as string,
+        wholesaleCostGhs: Number(row.wholesale_cost_ghs ?? 0),
+        priceGhs: Number(row.price_ghs),
+        phoneNumber: row.recipient_phone as string,
+        recipientName: (row.recipient_name as string) ?? undefined,
+        giftNote: (row.gift_note as string) ?? undefined,
+        paymentMethod: row.payment_method as AdminOrder["paymentMethod"],
+        paystackReference:
+          (row.payment_reference as string) ?? (row.tracking_code as string),
+        providerReference: (row.provider_reference as string) ?? undefined,
+        supplier: "Bundle Server",
+        status: normalizeOrderStatus(row.status as string),
+        adminNote: (row.admin_note as string) ?? undefined,
+        createdAt: row.created_at as string,
+      }));
+      return { orders: mapped, fromDatabase: true };
+    }
+  }
+  return { orders: memoryOrders, fromDatabase: false };
+}
+
+function normalizeOrderStatus(raw: string): AdminOrderStatus {
+  if (raw === "placed") return "pending";
+  if (raw === "confirmed") return "paid";
+  if (raw === "dispatched") return "processing";
+  if (
+    raw === "pending" ||
+    raw === "paid" ||
+    raw === "processing" ||
+    raw === "delivered" ||
+    raw === "failed" ||
+    raw === "refunded"
+  ) {
+    return raw;
+  }
+  return "pending";
+}
+
+export async function updateAdminOrderRecord(
+  trackingCode: string,
+  patch: {
+    status?: AdminOrderStatus;
+    providerReference?: string;
+    adminNote?: string;
+  }
+): Promise<void> {
+  memoryOrders = memoryOrders.map((o) =>
+    o.trackingCode === trackingCode ? { ...o, ...patch } : o
+  );
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase
+      .from("orders")
+      .update({
+        ...(patch.status ? { status: patch.status } : {}),
+        ...(patch.providerReference
+          ? { provider_reference: patch.providerReference }
+          : {}),
+        ...(patch.adminNote !== undefined
+          ? { admin_note: patch.adminNote }
+          : {}),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("tracking_code", trackingCode);
+  }
+}

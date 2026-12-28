@@ -4,9 +4,11 @@ create table if not exists public.bundles (
   id text primary key,
   network text not null check (network in ('MTN', 'Telecel', 'AT')),
   volume text not null,
+  wholesale_cost_ghs numeric(10, 2) not null default 0,
   price_ghs numeric(10, 2) not null check (price_ghs > 0),
   validity text not null,
   tagline text not null,
+  in_stock boolean not null default true,
   popular boolean not null default false,
   active boolean not null default true,
   created_at timestamptz not null default now()
@@ -18,16 +20,57 @@ create table if not exists public.orders (
   network text not null check (network in ('MTN', 'Telecel', 'AT')),
   bundle_id text not null,
   bundle_volume text not null,
+  wholesale_cost_ghs numeric(10, 2) not null default 0,
   price_ghs numeric(10, 2) not null check (price_ghs > 0),
   recipient_phone text not null,
   recipient_name text,
   gift_note text,
   payment_method text not null check (payment_method in ('MoMo', 'Paystack', 'Wallet')),
   payment_reference text,
-  status text not null default 'placed' check (status in ('placed', 'confirmed', 'dispatched', 'delivered', 'failed')),
+  provider_reference text,
+  supplier text not null default 'Bundle Server',
+  admin_note text,
+  status text not null default 'pending' check (status in ('pending', 'paid', 'processing', 'placed', 'confirmed', 'dispatched', 'delivered', 'failed', 'refunded')),
   estimated_delivery text not null default 'Arriving in ~45 seconds',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
+);
+
+create table if not exists public.promo_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,
+  discount_type text not null check (discount_type in ('percent', 'flat')),
+  discount_value numeric(10, 2) not null check (discount_value > 0),
+  active boolean not null default true,
+  expires_at date,
+  usage_limit integer,
+  used_count integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.store_settings (
+  id text primary key default 'default',
+  marquee_text text not null default 'Instant delivery on most orders • MTN, Telecel & AT non-expiry bundles • Pay easily with MoMo or Paystack • Live RD tracking with every purchase • Automated top-ups 24/7',
+  marquee_enabled boolean not null default true,
+  maintenance_mode boolean not null default false,
+  maintenance_message text not null default 'We are performing brief scheduled maintenance. Order tracking remains online.',
+  paystack_fee_mode text not null default 'absorb' check (paystack_fee_mode in ('absorb', 'pass_to_customer')),
+  telegram_chat_id text,
+  alert_email text,
+  alert_new_paid boolean not null default true,
+  alert_failed boolean not null default true,
+  alert_security boolean not null default true,
+  alert_low_stock boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.admin_audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  actor_email text not null,
+  action text not null,
+  target text not null,
+  details text not null,
+  created_at timestamptz not null default now()
 );
 
 create index if not exists orders_tracking_code_idx on public.orders (tracking_code);

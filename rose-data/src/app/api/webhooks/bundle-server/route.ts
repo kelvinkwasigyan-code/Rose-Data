@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { sendTelegramAlert } from "@/lib/telegram";
 
 interface BundleServerWebhookPayload {
   event?: string;
@@ -13,10 +14,12 @@ interface BundleServerWebhookPayload {
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.BUNDLESERVER_WEBHOOK_SECRET;
+  const secret =
+    process.env.BUNDLE_SERVER_WEBHOOK_SECRET ||
+    process.env.BUNDLESERVER_WEBHOOK_SECRET;
   if (!secret) {
     return NextResponse.json(
-      { error: "BUNDLESERVER_WEBHOOK_SECRET is not configured." },
+      { error: "BUNDLE_SERVER_WEBHOOK_SECRET is not configured." },
       { status: 500 }
     );
   }
@@ -45,25 +48,38 @@ export async function POST(request: Request) {
   }
 
   const trackingCode = payload.data?.external_reference;
+  const providerRef = payload.data?.reference;
+  const event = payload.event ?? "";
+  const rawStatus = payload.data?.status ?? "";
   const supabase = getSupabaseAdmin();
 
   if (supabase && trackingCode) {
-    if (payload.event === "order.delivered") {
+    let nextStatus: "processing" | "delivered" | "failed" | null = null;
+    let deliveryText = "";
+
+    if (event === "order.delivered" || rawStatus === "delivered") {
+      nextStatus = "delivered";
+      deliveryText = "Delivered";
+    } else if (event === "order.failed" || rawStatus === "failed") {
+      nextStatus = "failed";
+      deliveryText = payload.data?.failure_reason ?? "Delivery failed";
+      void sendTelegramAlert("failed", "Bundle Server Delivery Failed", [
+        `Code: ${trackingCode}`,
+        `Provider Ref: ${providerRef ?? "N/A"}`,
+        `Reason: ${deliveryText}`,
+      ]);
+    } else if (event === "order.processing" || rawStatus === "processing") {
+      nextStatus = "processing";
+      deliveryText = "Processing on carrier network";
+    }
+
+    if (nextStatus) {
       await supabase
         .from("orders")
         .update({
-          status: "delivered",
-          estimated_delivery: "Delivered",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("tracking_code", trackingCode);
-    } else if (payload.event === "order.failed") {
-      await supabase
-        .from("orders")
-        .update({
-          status: "failed",
-          estimated_delivery:
-            payload.data?.failure_reason ?? "Delivery failed",
+          status: nextStatus,
+          ...(providerRef ? { provider_reference: providerRef } : {}),
+          estimated_delivery: deliveryText,
           updated_at: new Date().toISOString(),
         })
         .eq("tracking_code", trackingCode);
