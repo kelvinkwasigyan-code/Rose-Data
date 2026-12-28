@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { getAdminSession, listActiveAdminSessions } from "@/lib/admin-auth";
 import { getStoreSettings, recordAuditLog, saveStoreSettings } from "@/lib/admin-store";
 
