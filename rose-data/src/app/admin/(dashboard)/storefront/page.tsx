@@ -14,7 +14,7 @@ import {
 } from "@/data/bundles";
 
 const NETWORKS: NetworkId[] = ["MTN", "Telecel", "AT"];
-const STATUS_OPTIONS: NetworkSpeedStatus[] = ["Fast", "Normal", "Delayed"];
+const STATUS_OPTIONS: NetworkSpeedStatus[] = ["Fast", "Normal", "Delayed", "Paused"];
 
 const MARQUEE_PRESETS = [
   {

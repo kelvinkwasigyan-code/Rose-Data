@@ -88,14 +88,19 @@ export function BundleGridSection({
 
       {/* Bundle Server-style Live Delivery Status Banner for Active Network */}
       {(() => {
-        const activeStatus = networkStatuses[activeNetwork];
+        const activeStatus =
+          filteredBundles.length === 0
+            ? "Paused"
+            : networkStatuses[activeNetwork];
         const statusMeta = NETWORK_STATUS_META[activeStatus];
         const deliveryCopy =
-          activeStatus === "Fast"
-            ? "Arrives in under 10 mins"
-            : activeStatus === "Normal"
-              ? "Arrives in 10–20 mins"
-              : "Arrives in 20–45 mins";
+          activeStatus === "Paused"
+            ? `${activeNetwork} packages are temporarily paused`
+            : activeStatus === "Fast"
+              ? "Arrives in under 10 mins"
+              : activeStatus === "Normal"
+                ? "Arrives in 10–20 mins"
+                : "Arrives in 20–45 mins";
 
         return (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] px-4 py-3 shadow-rose-card">

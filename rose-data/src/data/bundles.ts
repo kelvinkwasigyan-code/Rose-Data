@@ -1,6 +1,6 @@
 export type NetworkId = "MTN" | "Telecel" | "AT";
 
-export type NetworkSpeedStatus = "Fast" | "Normal" | "Delayed";
+export type NetworkSpeedStatus = "Fast" | "Normal" | "Delayed" | "Paused";
 export type NetworkStatusMap = Record<NetworkId, NetworkSpeedStatus>;
 
 export const DEFAULT_NETWORK_STATUSES: NetworkStatusMap = {
@@ -38,6 +38,13 @@ export const NETWORK_STATUS_META: Record<
     dotClass: "bg-[#E04875]",
     pillClass:
       "border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239] dark:border-[#5E2434] dark:bg-[#33131D] dark:text-[#FDA4AF]",
+  },
+  Paused: {
+    label: "Paused",
+    eta: "Unavailable",
+    dotClass: "bg-[#9CA3AF]",
+    pillClass:
+      "border-[#E5E7EB] bg-[#F9FAFB] text-[#4B5563] dark:border-[#374151] dark:bg-[#1F2937] dark:text-[#D1D5DB]",
   },
 };
 

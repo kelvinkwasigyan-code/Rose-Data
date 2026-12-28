@@ -13,7 +13,7 @@ import {
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 const VALID_NETWORKS: NetworkId[] = ["MTN", "Telecel", "AT"];
-const VALID_STATUSES: NetworkSpeedStatus[] = ["Fast", "Normal", "Delayed"];
+const VALID_STATUSES: NetworkSpeedStatus[] = ["Fast", "Normal", "Delayed", "Paused"];
 
 let memoryStatuses: NetworkStatusMap | null = null;
 
@@ -49,9 +49,9 @@ export async function GET() {
         counts[b.network] = (counts[b.network] ?? 0) + 1;
       }
       const derived: NetworkStatusMap = {
-        MTN: counts.MTN > 0 ? "Fast" : "Delayed",
-        Telecel: counts.Telecel > 0 ? "Fast" : "Delayed",
-        AT: counts.AT > 0 ? "Fast" : "Delayed",
+        MTN: counts.MTN > 0 ? "Fast" : "Paused",
+        Telecel: counts.Telecel > 0 ? "Fast" : "Paused",
+        AT: counts.AT > 0 ? "Fast" : "Paused",
       };
       return NextResponse.json({
         statuses: derived,
