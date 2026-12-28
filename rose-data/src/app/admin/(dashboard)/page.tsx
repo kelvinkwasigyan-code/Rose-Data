@@ -258,7 +258,7 @@ export default function AdminOverviewPage() {
         <div className="rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card">
           <div className="flex items-center justify-between">
             <h2 className="font-sans text-sm font-bold text-[#2E1A22]">
-              Orders Today (Since 12:00 AM)
+              Orders Today
             </h2>
             <Activity className="h-4 w-4 text-[#D64572]" />
           </div>
