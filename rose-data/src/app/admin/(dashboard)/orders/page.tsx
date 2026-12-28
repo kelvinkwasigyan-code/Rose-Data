@@ -325,17 +325,16 @@ export default function AdminOrdersPage() {
             Orders &amp; Fulfillment
           </h1>
           <p className="mt-1 text-xs font-medium text-[#7A5965]">
-            Tap any phone number to filter customer history. Refunds verify
-            upstream delivery first.
+            Tap Manage on any order to inspect details, retry, sync, or refund.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void clearFailed()}
             disabled={actionBusy}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-[#FEE2E2]/60 px-4 py-2 text-xs font-semibold text-[#B91C1C] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-[#FEE2E2]/60 px-3.5 py-2 text-xs font-semibold text-[#B91C1C] whitespace-nowrap"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>Clear Failed</span>
@@ -344,7 +343,7 @@ export default function AdminOrdersPage() {
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-white px-4 py-2 text-xs font-semibold text-[#2E1A22] shadow-rose-card whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-white px-3.5 py-2 text-xs font-semibold text-[#2E1A22] shadow-rose-card whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5 text-[#D64572]" />
             <span>Export CSV</span>
@@ -390,8 +389,8 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Filters Bar */}
-      <div className="grid grid-cols-1 gap-3 rounded-3xl border border-[#F3DCE3] bg-white p-4 shadow-rose-card sm:grid-cols-2 lg:grid-cols-4">
-        <div className="relative">
+      <div className="grid grid-cols-2 gap-2.5 rounded-3xl border border-[#F3DCE3] bg-white p-4 shadow-rose-card lg:grid-cols-4">
+        <div className="relative col-span-2 lg:col-span-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A5965]" />
           <input
             type="search"
@@ -400,7 +399,7 @@ export default function AdminOrdersPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search RD-XXXX, phone, or Paystack ref"
+            placeholder="Search RD-XXXX, phone, ref"
             className="w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] py-2 pl-9 pr-3 text-xs font-medium text-[#2E1A22] tabular-slashed"
           />
         </div>
@@ -411,7 +410,7 @@ export default function AdminOrdersPage() {
             setNetwork(e.target.value as "All" | NetworkId);
             setPage(1);
           }}
-          className="rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold text-[#2E1A22]"
+          className="col-span-2 rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold text-[#2E1A22] lg:col-span-1"
         >
           <option value="All">All Networks</option>
           <option value="MTN">MTN</option>
@@ -451,7 +450,7 @@ export default function AdminOrdersPage() {
                 <th className="px-4 py-3">Recipient</th>
                 <th className="px-4 py-3">Amount</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Quick Actions</th>
+                <th className="px-4 py-3 text-right">Manage</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3DCE3]">
@@ -530,66 +529,17 @@ export default function AdminOrdersPage() {
                       </span>
                     </td>
 
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() =>
-                            void runAction(
-                              order.trackingCode,
-                              "retry_bundle_server"
-                            )
-                          }
-                          title="Retry fulfillment"
-                          className="rounded-full border border-[#F3DCE3] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2E1A22] hover:bg-[#FFF0F4] whitespace-nowrap"
-                        >
-                          ↻ Retry
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() =>
-                            void runAction(order.trackingCode, "update_status", {
-                              status: "delivered",
-                            })
-                          }
-                          title="Mark delivered"
-                          className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#065F46] whitespace-nowrap"
-                        >
-                          ✓ Done
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() =>
-                            void runAction(order.trackingCode, "update_status", {
-                              status: "refunded",
-                            })
-                          }
-                          title="Refund (checks upstream delivery first)"
-                          className="rounded-full border border-[#FCA5A5] bg-[#FEE2E2]/60 px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] whitespace-nowrap"
-                        >
-                          ↩ Refund
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => downloadOrderReceiptPng(order)}
-                          title="Download PNG Receipt"
-                          className="rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1 text-[11px] font-semibold text-[#D64572] whitespace-nowrap"
-                        >
-                          Receipt
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() => void deleteOrder(order.trackingCode)}
-                          title="Delete order"
-                          className="rounded-full border border-[#F3DCE3] bg-white px-2 py-1 text-[11px] font-semibold text-[#7A5965] hover:text-[#B91C1C]"
-                        >
-                          ×
-                        </button>
-                      </div>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedOrder(order);
+                          setAdminNote(order.adminNote ?? "");
+                        }}
+                        className="rounded-full bg-rose-cta-gradient px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-rose-button whitespace-nowrap"
+                      >
+                        Manage
+                      </button>
                     </td>
                   </tr>
                 );
@@ -598,6 +548,15 @@ export default function AdminOrdersPage() {
           </table>
         </div>
       </div>
+
+      {orders.length === 0 && (
+        <div className="rounded-3xl border border-[#F3DCE3] bg-white p-10 text-center shadow-rose-card">
+          <p className="text-sm font-bold text-[#2E1A22]">No orders found</p>
+          <p className="mt-1 text-xs font-medium text-[#7A5965]">
+            Orders placed on the storefront will appear here automatically.
+          </p>
+        </div>
+      )}
 
       {/* Mobile Order Cards */}
       <div className="space-y-3 lg:hidden">
@@ -608,16 +567,9 @@ export default function AdminOrdersPage() {
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedOrder(order);
-                    setAdminNote(order.adminNote ?? "");
-                  }}
-                  className="font-sans text-sm font-bold text-[#2E1A22] tabular-slashed"
-                >
+                <p className="font-sans text-sm font-bold text-[#2E1A22] tabular-slashed">
                   {order.trackingCode} • {order.network} {order.bundleVolume}
-                </button>
+                </p>
                 <button
                   type="button"
                   onClick={() => {
@@ -638,49 +590,22 @@ export default function AdminOrdersPage() {
               </span>
             </div>
 
-            <div className="mt-2 flex items-center justify-between text-xs font-medium text-[#7A5965] tabular-slashed">
-              <span>GHS {order.priceGhs.toFixed(2)}</span>
-              <span>{order.paymentMethod}</span>
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#F3DCE3] pt-3">
+            <div className="mt-3 flex items-center justify-between border-t border-[#F3DCE3] pt-3 text-xs font-medium text-[#7A5965] tabular-slashed">
+              <div>
+                <span className="font-bold text-[#2E1A22]">
+                  GHS {order.priceGhs.toFixed(2)}
+                </span>{" "}
+                • {order.paymentMethod}
+              </div>
               <button
                 type="button"
-                onClick={() =>
-                  void runAction(order.trackingCode, "retry_bundle_server")
-                }
-                className="rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-1 text-xs font-semibold text-[#2E1A22] whitespace-nowrap"
+                onClick={() => {
+                  setSelectedOrder(order);
+                  setAdminNote(order.adminNote ?? "");
+                }}
+                className="rounded-full bg-rose-cta-gradient px-3.5 py-1.5 text-xs font-semibold text-white shadow-rose-button whitespace-nowrap"
               >
-                ↻ Retry
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction(order.trackingCode, "update_status", {
-                    status: "delivered",
-                  })
-                }
-                className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#065F46] whitespace-nowrap"
-              >
-                ✓ Done
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction(order.trackingCode, "update_status", {
-                    status: "refunded",
-                  })
-                }
-                className="rounded-full border border-[#FCA5A5] bg-[#FEE2E2]/60 px-3 py-1 text-xs font-semibold text-[#B91C1C] whitespace-nowrap"
-              >
-                ↩ Refund
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadOrderReceiptPng(order)}
-                className="rounded-full border border-[#F3DCE3] bg-white px-3 py-1 text-xs font-semibold text-[#D64572] whitespace-nowrap"
-              >
-                Receipt
+                Manage
               </button>
             </div>
           </div>
@@ -747,9 +672,22 @@ export default function AdminOrdersPage() {
 
               <div className="rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] p-4 text-xs space-y-1.5 tabular-slashed">
                 <p>
+                  <span className="font-semibold text-[#7A5965]">Status: </span>
+                  <span className="font-bold capitalize text-[#D64572]">
+                    {selectedOrder.status}
+                  </span>
+                </p>
+                <p>
                   <span className="font-semibold text-[#7A5965]">Bundle: </span>
                   <span className="font-bold text-[#2E1A22]">
                     {selectedOrder.network} {selectedOrder.bundleVolume}
+                  </span>
+                </p>
+                <p>
+                  <span className="font-semibold text-[#7A5965]">Amount: </span>
+                  <span className="font-bold text-[#2E1A22]">
+                    GHS {selectedOrder.priceGhs.toFixed(2)} (Cost GHS{" "}
+                    {selectedOrder.wholesaleCostGhs.toFixed(2)})
                   </span>
                 </p>
                 <p>
@@ -758,20 +696,37 @@ export default function AdminOrdersPage() {
                     {selectedOrder.phoneNumber}
                   </span>
                 </p>
+                {selectedOrder.recipientName && (
+                  <p>
+                    <span className="font-semibold text-[#7A5965]">
+                      Customer:{" "}
+                    </span>
+                    <span className="font-bold text-[#2E1A22]">
+                      {selectedOrder.recipientName}
+                    </span>
+                  </p>
+                )}
                 <p>
                   <span className="font-semibold text-[#7A5965]">
-                    Paystack Ref:{" "}
+                    Payment:{" "}
                   </span>
                   <span className="font-bold text-[#2E1A22]">
-                    {selectedOrder.paystackReference}
+                    {selectedOrder.paymentMethod} (
+                    {selectedOrder.paystackReference})
                   </span>
                 </p>
                 <p>
                   <span className="font-semibold text-[#7A5965]">
-                    Provider Ref:{" "}
+                    Dispatch Ref:{" "}
                   </span>
                   <span className="font-bold text-[#2E1A22]">
                     {selectedOrder.providerReference ?? "Not dispatched"}
+                  </span>
+                </p>
+                <p>
+                  <span className="font-semibold text-[#7A5965]">Date: </span>
+                  <span className="font-bold text-[#2E1A22]">
+                    {new Date(selectedOrder.createdAt).toLocaleString()}
                   </span>
                 </p>
               </div>
@@ -850,10 +805,19 @@ export default function AdminOrdersPage() {
                 <button
                   type="button"
                   onClick={() => downloadOrderReceiptPng(selectedOrder)}
-                  className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold text-[#D64572] whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold text-[#D64572] whitespace-nowrap"
                 >
                   <FileImage className="h-3.5 w-3.5" />
-                  <span>Download Customer PNG Receipt</span>
+                  <span>PNG Receipt</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => void deleteOrder(selectedOrder.trackingCode)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#FCA5A5] bg-white px-3 py-2 text-xs font-semibold text-[#B91C1C] whitespace-nowrap"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Delete Order</span>
                 </button>
               </div>
             </div>
