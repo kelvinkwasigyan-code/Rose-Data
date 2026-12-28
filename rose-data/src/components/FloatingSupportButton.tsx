@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Headphones,
   Mail,
   MessageCircle,
   Phone,
@@ -206,14 +205,24 @@ export function FloatingSupportButton() {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ touchAction: "none" }}
-        className={`flex h-[52px] w-[52px] cursor-grab items-center justify-center rounded-full bg-rose-cta-gradient text-white shadow-rose-button focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] active:cursor-grabbing ${
+        className={`flex h-[52px] w-[52px] cursor-grab items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] active:cursor-grabbing ${
+          open
+            ? "bg-rose-cta-gradient text-white shadow-rose-button"
+            : "drop-shadow-[0_8px_18px_rgba(35,179,58,0.35)]"
+        } ${
           dragging ? "scale-105" : "hover:scale-105"
         } transition-transform duration-150`}
       >
         {open ? (
           <X className="h-5 w-5" />
         ) : (
-          <Headphones className="h-5 w-5" />
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src="/whatsapp.svg"
+            alt=""
+            draggable={false}
+            className="h-[52px] w-[52px] select-none"
+          />
         )}
       </button>
     </div>
