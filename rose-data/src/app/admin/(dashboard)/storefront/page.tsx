@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Radio, Save } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Megaphone,
+  Plus,
+  Radio,
+  Save,
+} from "lucide-react";
+import {
+  AdminAnnouncementModal,
+  ManualDispatchModal,
+} from "@/components/admin/AdminModals";
 
 const MARQUEE_PRESETS = [
   {
@@ -22,6 +33,8 @@ export default function AdminStorefrontPage() {
     "We are performing brief scheduled maintenance. Order tracking remains online."
   );
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [dispatchOpen, setDispatchOpen] = useState(false);
+  const [announceOpen, setAnnounceOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -110,6 +123,37 @@ export default function AdminStorefrontPage() {
           </span>
         )}
       </div>
+
+      {/* Storefront Announcements & Manual Dispatch */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:p-6">
+        <div>
+          <h2 className="font-sans text-base font-bold text-[#2E1A22]">
+            Announcements &amp; Manual Dispatch
+          </h2>
+          <p className="mt-0.5 text-xs font-medium text-[#7A5965]">
+            Broadcast live customer notices or send a manual bundle directly.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAnnounceOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-4 py-2 text-xs font-semibold text-[#2E1A22] hover:bg-[#FFF0F4] whitespace-nowrap"
+          >
+            <Megaphone className="h-3.5 w-3.5 text-[#D64572]" />
+            <span>Broadcast Announcement</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDispatchOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-rose-cta-gradient px-4 py-2 text-xs font-semibold text-white shadow-rose-button whitespace-nowrap"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Manual Dispatch</span>
+          </button>
+        </div>
+      </section>
 
       {/* Top Marquee Editor */}
       <section className="rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:p-6">
@@ -225,6 +269,17 @@ export default function AdminStorefrontPage() {
           </button>
         </div>
       </section>
+
+      <ManualDispatchModal
+        open={dispatchOpen}
+        onClose={() => setDispatchOpen(false)}
+        onDispatched={() => flashSaved("Manual bundle dispatched.")}
+      />
+      <AdminAnnouncementModal
+        open={announceOpen}
+        onClose={() => setAnnounceOpen(false)}
+        onPublished={() => flashSaved("Storefront announcement published.")}
+      />
     </div>
   );
 }
