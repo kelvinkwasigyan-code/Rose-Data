@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
@@ -105,9 +106,15 @@ export default function OrdersPage() {
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-cta-gradient font-serif text-base font-bold leading-none text-white shadow-rose-button"
+              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card"
             >
-              R
+              <Image
+                src="/rose-logo.png"
+                alt=""
+                width={32}
+                height={32}
+                className="h-full w-full object-contain"
+              />
             </span>
             <div className="flex items-center gap-2">
               <span className="font-serif text-lg font-semibold text-[var(--plum-text)]">

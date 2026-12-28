@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -56,9 +57,15 @@ export function Navbar({
           >
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-cta-gradient font-serif text-base font-bold leading-none text-white shadow-rose-button transition-transform duration-200 group-hover:scale-105"
+              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card transition-transform duration-200 group-hover:scale-105"
             >
-              R
+              <Image
+                src="/rose-logo.png"
+                alt=""
+                width={32}
+                height={32}
+                className="h-full w-full object-contain"
+              />
             </span>
             <span className="truncate font-serif text-xl font-semibold tracking-tight text-[var(--plum-text)]">
               Rose Data
@@ -163,9 +170,15 @@ export function Navbar({
                 <div className="flex items-center gap-2.5">
                   <span
                     aria-hidden="true"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-cta-gradient font-serif text-sm font-bold text-white shadow-rose-button"
+                    className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card"
                   >
-                    R
+                    <Image
+                      src="/rose-logo.png"
+                      alt=""
+                      width={28}
+                      height={28}
+                      className="h-full w-full object-contain"
+                    />
                   </span>
                   <span className="font-serif text-lg font-semibold text-[var(--plum-text)]">
                     Rose Data

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -17,9 +18,15 @@ export default function TermsPage() {
           >
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-cta-gradient font-serif text-sm font-bold text-white shadow-rose-button"
+              className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card"
             >
-              R
+              <Image
+                src="/rose-logo.png"
+                alt=""
+                width={28}
+                height={28}
+                className="h-full w-full object-contain"
+              />
             </span>
             <span className="font-serif text-lg font-semibold text-[var(--plum-text)]">
               Rose Data

@@ -32,11 +32,13 @@ export const metadata: Metadata = {
     description: "Fast, pretty data bundles for MTN, Telecel & AT.",
     type: "website",
     siteName: "Rose Data",
+    images: ["/rose-logo.png"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Rose Data",
     description: "Fast, pretty data bundles for MTN, Telecel & AT.",
+    images: ["/rose-logo.png"],
   },
 };
 

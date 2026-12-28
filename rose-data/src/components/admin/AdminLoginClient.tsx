@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -50,9 +51,15 @@ export function AdminLoginClient({ adminBasePath }: { adminBasePath: string }) {
           >
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-cta-gradient font-serif text-base font-bold text-white shadow-rose-button"
+              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#F3DCE3] bg-white p-0.5 shadow-rose-card"
             >
-              R
+              <Image
+                src="/rose-logo.png"
+                alt=""
+                width={32}
+                height={32}
+                className="h-full w-full object-contain"
+              />
             </span>
             <span className="font-serif text-xl font-semibold text-[#2E1A22]">
               Rose Data
