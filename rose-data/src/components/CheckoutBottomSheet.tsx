@@ -30,8 +30,6 @@ interface CheckoutBottomSheetProps {
   onTrackOrder: (trackingCode: string) => void;
 }
 
-type PaymentMethod = "MoMo" | "Paystack";
-
 const GHANA_PHONE_REGEX = /^0[235][0-9]{8}$/;
 
 const ROSE_GIFT_NOTES = [
@@ -48,7 +46,7 @@ export function CheckoutBottomSheet({
   onTrackOrder,
 }: CheckoutBottomSheetProps) {
   const [phone, setPhone] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MoMo");
+  const paymentMethod = "Paystack" as const;
   const [isGift, setIsGift] = useState(false);
   const [recipientName, setRecipientName] = useState("");
   const [giftNote, setGiftNote] = useState("");
@@ -399,65 +397,31 @@ export function CheckoutBottomSheet({
               </div>
             </div>
 
-            {/* Payment Method Selection */}
-            <fieldset>
-              <legend className="text-sm font-semibold text-[var(--plum-text)]">
+            {/* Paystack Redirect Payment Method */}
+            <div>
+              <p className="text-sm font-semibold text-[var(--plum-text)]">
                 Payment Method
-              </legend>
-              <div className="mt-1.5 grid grid-cols-2 gap-2.5">
-                {(
-                  [
-                    {
-                      id: "MoMo" as const,
-                      title: "Mobile Money",
-                      subtitle: "MTN / Telecel / AT",
-                      icon: Smartphone,
-                    },
-                    {
-                      id: "Paystack" as const,
-                      title: "Paystack",
-                      subtitle: "Card or MoMo",
-                      icon: CreditCard,
-                    },
-                  ] as const
-                ).map((method) => {
-                  const Icon = method.icon;
-                  const selected = paymentMethod === method.id;
-                  return (
-                    <button
-                      key={method.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(method.id)}
-                      aria-pressed={selected}
-                      className={`flex flex-col items-start rounded-2xl border p-2.5 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] ${
-                        selected
-                          ? "border-[var(--rose-primary)] bg-[var(--surface-card)] shadow-rose-card"
-                          : "border-[var(--border-soft)] bg-[var(--surface-card)]/70 hover:bg-[var(--surface-card)]"
-                      }`}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <Icon
-                          className={`h-4 w-4 ${
-                            selected ? "text-[var(--rose-primary)]" : "text-[var(--rose-muted)]"
-                          }`}
-                        />
-                        <span
-                          className={`h-2.5 w-2.5 rounded-full ${
-                            selected ? "bg-[var(--rose-primary)]" : "bg-[var(--border-soft)]"
-                          }`}
-                        />
-                      </div>
-                      <span className="mt-1.5 text-sm font-semibold text-[var(--plum-text)] whitespace-nowrap">
-                        {method.title}
-                      </span>
-                      <span className="text-xs font-medium text-[var(--rose-muted)] tabular-slashed">
-                        {method.subtitle}
-                      </span>
-                    </button>
-                  );
-                })}
+              </p>
+              <div className="mt-1.5 flex items-center justify-between gap-3 rounded-2xl border border-[var(--rose-primary)] bg-[var(--surface-card)] p-3 shadow-rose-card">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-rose-soft)] text-[var(--rose-primary)]">
+                    <CreditCard className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--plum-text)]">
+                      Paystack Checkout
+                    </p>
+                    <p className="text-xs font-medium text-[var(--rose-muted)]">
+                      MoMo (MTN, Telecel, AT) &amp; Card • Redirects to Paystack
+                    </p>
+                  </div>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--rose-primary)]"
+                />
               </div>
-            </fieldset>
+            </div>
 
             {/* Optional Gift Toggle */}
             <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-card)]/80 p-2.5">
@@ -567,11 +531,11 @@ export function CheckoutBottomSheet({
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Processing Payment...</span>
+                  <span>Redirecting to Paystack...</span>
                 </>
               ) : (
                 <span>
-                  Pay GHS {bundle.priceGhs.toFixed(2)} via {paymentMethod}
+                  Pay GHS {bundle.priceGhs.toFixed(2)} via Paystack
                 </span>
               )}
             </button>
