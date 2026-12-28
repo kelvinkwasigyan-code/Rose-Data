@@ -1,20 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Radio, Save } from "lucide-react";
-import {
-  getNetworkStatusesServerSnapshot,
-  getNetworkStatusesSnapshot,
-  NETWORK_META,
-  NETWORK_STATUS_META,
-  saveNetworkStatuses,
-  subscribeNetworkStatuses,
-  type NetworkId,
-  type NetworkSpeedStatus,
-} from "@/data/bundles";
-
-const NETWORKS: NetworkId[] = ["MTN", "Telecel", "AT"];
-const STATUS_OPTIONS: NetworkSpeedStatus[] = ["Fast", "Normal", "Delayed", "Paused"];
 
 const MARQUEE_PRESETS = [
   {
@@ -35,12 +22,6 @@ export default function AdminStorefrontPage() {
     "We are performing brief scheduled maintenance. Order tracking remains online."
   );
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
-
-  const networkStatuses = useSyncExternalStore(
-    subscribeNetworkStatuses,
-    getNetworkStatusesSnapshot,
-    getNetworkStatusesServerSnapshot
-  );
 
   useEffect(() => {
     let active = true;
@@ -110,19 +91,6 @@ export default function AdminStorefrontPage() {
     if (res.ok) flashSaved("Maintenance message saved.");
   };
 
-  const handleNetworkStatus = async (
-    network: NetworkId,
-    status: NetworkSpeedStatus
-  ) => {
-    saveNetworkStatuses({ ...networkStatuses, [network]: status });
-    const res = await fetch("/api/admin/status", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ network, status }),
-    });
-    if (res.ok) flashSaved(`${network} status set to ${status}.`);
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -131,8 +99,7 @@ export default function AdminStorefrontPage() {
             Storefront &amp; Controls
           </h1>
           <p className="mt-1 text-xs font-medium text-[#7A5965] sm:text-sm">
-            Control the top announcement marquee, live network speed pills, and
-            maintenance mode.
+            Control the top announcement marquee and maintenance mode.
           </p>
         </div>
 
@@ -202,65 +169,6 @@ export default function AdminStorefrontPage() {
             <span>Save Marquee Banner</span>
           </button>
         </form>
-      </section>
-
-      {/* Live Network Status Pills */}
-      <section className="rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:p-6">
-        <h2 className="font-sans text-base font-bold text-[#2E1A22]">
-          Live Network Status Pills
-        </h2>
-        <p className="mt-1 text-xs font-medium text-[#7A5965]">
-          Independently toggle Fast, Normal, or Delayed for each carrier.
-        </p>
-
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {NETWORKS.map((net) => {
-            const netMeta = NETWORK_META[net];
-            const current = networkStatuses[net];
-            return (
-              <div
-                key={net}
-                className={`rounded-2xl border p-4 ${netMeta.cardSurface} ${netMeta.cardBorder}`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${netMeta.badgeBg} ${netMeta.badgeText} ${netMeta.badgeBorder}`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${netMeta.accentDot}`}
-                    />
-                    {netMeta.fullName}
-                  </span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-3 gap-1.5">
-                  {STATUS_OPTIONS.map((opt) => {
-                    const active = current === opt;
-                    const optMeta = NETWORK_STATUS_META[opt];
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => void handleNetworkStatus(net, opt)}
-                        className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold whitespace-nowrap ${
-                          active
-                            ? "border-[#D64572] bg-white text-[#2E1A22] shadow-rose-card"
-                            : "border-[#F3DCE3] bg-white/70 text-[#7A5965]"
-                        }`}
-                      >
-                        <span
-                          className={`h-2 w-2 rounded-full ${optMeta.dotClass}`}
-                        />
-                        <span>{opt}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
       </section>
 
       {/* Maintenance Mode */}
