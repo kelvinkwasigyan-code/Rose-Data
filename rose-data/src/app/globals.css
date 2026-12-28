@@ -1,22 +1,39 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --bg-blush: #FFF7F9;
+  --bg-blush: #FFFFFF;
+  --bg-section-alt: #FFFFFF;
   --surface-card: #FFFFFF;
-  --surface-tint: #FFF0F4;
-  --surface-rose-soft: #FCE7EE;
+  --surface-tint: #FFF5F8;
+  --surface-rose-soft: #FCE4EE;
   --border-soft: #F3DCE3;
   --rose-primary: #D64572;
-  --rose-primary-hover: #BD355F;
+  --rose-primary-hover: #C23562;
   --plum-text: #2E1A22;
   --rose-muted: #7A5965;
+}
+
+.dark {
+  --bg-blush: #1A0E14;
+  --bg-section-alt: #21121A;
+  --surface-card: #291620;
+  --surface-tint: #331B27;
+  --surface-rose-soft: #442132;
+  --border-soft: #4B2838;
+  --rose-primary: #F06E98;
+  --rose-primary-hover: #E05985;
+  --plum-text: #FDF2F6;
+  --rose-muted: #CFAAB8;
 }
 
 @theme inline {
   --color-background: var(--bg-blush);
   --color-foreground: var(--plum-text);
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
   --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
 }
 
 html {
@@ -27,12 +44,13 @@ body {
   background-color: var(--bg-blush);
   color: var(--plum-text);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Slashed zeros for phone numbers, prices, and order IDs */
+.tabular-slashed,
 .slashed-zero {
-  font-variant-numeric: slashed-zero tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 
 /* Multi-stop eased hero & surface gradients */
@@ -40,45 +58,99 @@ body {
   background-color: #FFF7F9;
   background-image:
     radial-gradient(
-      80% 65% at 88% 12%,
-      rgba(214, 69, 114, 0.14) 0%,
-      rgba(214, 69, 114, 0.08) 32%,
-      rgba(214, 69, 114, 0.025) 64%,
-      rgba(214, 69, 114, 0) 100%
+      46% 42% at 6% 8%,
+      rgba(255, 224, 152, 0.44) 0%,
+      rgba(255, 234, 180, 0.24) 36%,
+      rgba(255, 243, 212, 0.07) 68%,
+      rgba(255, 247, 224, 0) 100%
     ),
     radial-gradient(
-      70% 60% at 12% 85%,
-      rgba(243, 220, 227, 0.72) 0%,
-      rgba(243, 220, 227, 0.42) 38%,
-      rgba(243, 220, 227, 0.12) 72%,
-      rgba(243, 220, 227, 0) 100%
+      64% 58% at 88% 14%,
+      rgba(255, 182, 210, 0.36) 0%,
+      rgba(244, 160, 196, 0.20) 34%,
+      rgba(235, 155, 195, 0.06) 66%,
+      rgba(235, 155, 195, 0) 100%
+    ),
+    radial-gradient(
+      60% 54% at 48% 92%,
+      rgba(244, 212, 234, 0.48) 0%,
+      rgba(248, 222, 238, 0.24) 40%,
+      rgba(255, 240, 246, 0.08) 72%,
+      rgba(255, 240, 246, 0) 100%
     ),
     linear-gradient(
       165deg,
       #FFF7F9 0%,
-      #FFF3F6 35%,
-      #FFF0F4 68%,
+      #FFF1F6 35%,
+      #FDECF4 68%,
       #FFF7F9 100%
+    );
+}
+
+.dark .bg-rose-hero-mesh {
+  background-color: #1A0E14;
+  background-image:
+    radial-gradient(
+      46% 42% at 6% 8%,
+      rgba(255, 206, 120, 0.16) 0%,
+      rgba(255, 206, 120, 0.07) 36%,
+      rgba(255, 206, 120, 0.015) 68%,
+      rgba(255, 206, 120, 0) 100%
+    ),
+    radial-gradient(
+      76% 62% at 88% 14%,
+      rgba(240, 110, 152, 0.20) 0%,
+      rgba(240, 110, 152, 0.10) 34%,
+      rgba(240, 110, 152, 0.025) 66%,
+      rgba(240, 110, 152, 0) 100%
+    ),
+    radial-gradient(
+      66% 56% at 14% 86%,
+      rgba(130, 56, 94, 0.28) 0%,
+      rgba(95, 42, 72, 0.14) 40%,
+      rgba(68, 30, 52, 0.04) 72%,
+      rgba(68, 30, 52, 0) 100%
+    ),
+    linear-gradient(
+      165deg,
+      #1A0E14 0%,
+      #201119 38%,
+      #26141E 70%,
+      #1A0E14 100%
     );
 }
 
 .bg-rose-cta-gradient {
   background-image: linear-gradient(
     135deg,
-    #DE5580 0%,
-    #D64572 38%,
-    #C63965 74%,
-    #B42D57 100%
+    #EE749B 0%,
+    #E25884 36%,
+    #D64572 72%,
+    #C43764 100%
   );
 }
 
 .bg-rose-cta-gradient:hover {
   background-image: linear-gradient(
     135deg,
-    #D64572 0%,
-    #C63965 40%,
-    #B42D57 78%,
-    #A2244B 100%
+    #E5608A 0%,
+    #D64572 38%,
+    #C43764 74%,
+    #B02B56 100%
+  );
+}
+
+/* Soft petal card sheen */
+.bg-petal-card {
+  background-color: #FFFFFF;
+}
+
+.dark .bg-petal-card {
+  background-image: linear-gradient(
+    180deg,
+    #2C1823 0%,
+    #26141E 55%,
+    #21111A 100%
   );
 }
 
@@ -88,6 +160,13 @@ body {
     0 1px 2px rgba(46, 26, 34, 0.04),
     0 8px 24px -6px rgba(214, 69, 114, 0.10),
     0 18px 38px -14px rgba(122, 89, 101, 0.08);
+}
+
+.dark .shadow-rose-card {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 10px 26px -6px rgba(232, 91, 135, 0.12),
+    0 18px 38px -14px rgba(0, 0, 0, 0.4);
 }
 
 .shadow-rose-card-hover {
@@ -112,4 +191,57 @@ body {
 /* Hanging punctuation for editorial quotes */
 .hanging-quote {
   hanging-punctuation: first last;
+}
+
+/* GPU-only smooth banner float & entrance animations */
+@keyframes rose-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-rose-float {
+  animation: rose-float 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-rose-float:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rose-float {
+    animation: none;
+  }
+}
+
+/* Slim GPU-only infinite marquee */
+@keyframes rose-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.rose-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: rose-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.rose-marquee-wrapper:hover .rose-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rose-marquee-track {
+    animation: none;
+  }
 }

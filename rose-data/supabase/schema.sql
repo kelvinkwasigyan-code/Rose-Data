@@ -1,0 +1,94 @@
+-- Rose Data PostgreSQL / Supabase Schema
+
+create table if not exists public.bundles (
+  id text primary key,
+  network text not null check (network in ('MTN', 'Telecel', 'AT')),
+  volume text not null,
+  price_ghs numeric(10, 2) not null check (price_ghs > 0),
+  validity text not null,
+  tagline text not null,
+  popular boolean not null default false,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  tracking_code text unique not null,
+  network text not null check (network in ('MTN', 'Telecel', 'AT')),
+  bundle_id text not null,
+  bundle_volume text not null,
+  price_ghs numeric(10, 2) not null check (price_ghs > 0),
+  recipient_phone text not null,
+  recipient_name text,
+  gift_note text,
+  payment_method text not null check (payment_method in ('MoMo', 'Paystack', 'Wallet')),
+  payment_reference text,
+  status text not null default 'placed' check (status in ('placed', 'confirmed', 'dispatched', 'delivered', 'failed')),
+  estimated_delivery text not null default 'Arriving in ~45 seconds',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists orders_tracking_code_idx on public.orders (tracking_code);
+create index if not exists orders_created_at_idx on public.orders (created_at desc);
+
+create table if not exists public.network_statuses (
+  network text primary key check (network in ('MTN', 'Telecel', 'AT')),
+  status text not null default 'Fast' check (status in ('Fast', 'Normal', 'Delayed')),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  message text not null,
+  priority text not null default 'info' check (priority in ('info', 'important')),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- Enable Row Level Security
+alter table public.bundles enable row level security;
+alter table public.orders enable row level security;
+alter table public.network_statuses enable row level security;
+alter table public.announcements enable row level security;
+
+-- Public read policies (bundles, network_statuses, active announcements)
+drop policy if exists "Public can read active bundles" on public.bundles;
+create policy "Public can read active bundles"
+  on public.bundles for select
+  using (active = true);
+
+drop policy if exists "Public can read network statuses" on public.network_statuses;
+create policy "Public can read network statuses"
+  on public.network_statuses for select
+  using (true);
+
+drop policy if exists "Public can read active announcements" on public.announcements;
+create policy "Public can read active announcements"
+  on public.announcements for select
+  using (active = true);
+
+-- Seed default network statuses
+insert into public.network_statuses (network, status)
+values
+  ('MTN', 'Fast'),
+  ('Telecel', 'Normal'),
+  ('AT', 'Delayed')
+on conflict (network) do nothing;
+
+-- Seed curated Rose Data bundles
+insert into public.bundles (id, network, volume, price_ghs, validity, tagline, popular)
+values
+  ('mtn-1gb', 'MTN', '1 GB', 6.00, 'Non-Expiry', 'Light browsing, WhatsApp & daily essentials', false),
+  ('mtn-3gb', 'MTN', '3 GB', 16.50, 'Non-Expiry', 'Smooth social feeds, music & video calls', false),
+  ('mtn-5gb', 'MTN', '5 GB', 25.00, 'Non-Expiry', 'Our best-selling everyday MTN data pack', true),
+  ('mtn-10gb', 'MTN', '10 GB', 46.00, 'Non-Expiry', 'Heavy streaming, remote work & cloud sync', false),
+  ('telecel-2gb', 'Telecel', '2 GB', 11.00, '30 Days', 'Reliable everyday browsing on Telecel', false),
+  ('telecel-5gb', 'Telecel', '5 GB', 24.00, '30 Days', 'High-speed reels, FaceTime & downloads', true),
+  ('telecel-12gb', 'Telecel', '12 GB', 52.00, '30 Days', 'Extended monthly data for creators & study', false),
+  ('at-2gb', 'AT', '2 GB', 9.50, 'Non-Expiry', 'Crisp value pack with zero expiry pressure', false),
+  ('at-5gb', 'AT', '5 GB', 21.00, 'Non-Expiry', 'Effortless streaming & weekend bingeing', true),
+  ('at-15gb', 'AT', '15 GB', 56.00, 'Non-Expiry', 'Generous high-capacity bundle for power users', false)
+on conflict (id) do nothing;

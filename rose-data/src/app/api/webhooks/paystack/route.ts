@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import type { NetworkId } from "@/data/bundles";
+import { dispatchBundleOrder } from "@/lib/fulfillment";
+import { getSupabaseAdmin } from "@/lib/supabase";
+
+interface PaystackWebhookPayload {
+  event?: string;
+  data?: {
+    reference?: string;
+    status?: string;
+    metadata?: {
+      tracking_code?: string;
+      network?: NetworkId;
+      bundle_id?: string;
+      recipient_phone?: string;
+    };
+  };
+}
+
+export async function POST(request: Request) {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) {
+    return NextResponse.json(
+      { error: "PAYSTACK_SECRET_KEY is not configured." },
+      { status: 500 }
+    );
+  }
+
+  const rawBody = await request.text();
+  const signature = request.headers.get("x-paystack-signature") ?? "";
+  const expectedHash = createHmac("sha512", secret)
+    .update(rawBody)
+    .digest("hex");
+
+  const sigBuf = Buffer.from(signature, "utf8");
+  const expectedBuf = Buffer.from(expectedHash, "utf8");
+
+  if (
+    sigBuf.length !== expectedBuf.length ||
+    !timingSafeEqual(sigBuf, expectedBuf)
+  ) {
+    return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
+  }
+
+  let payload: PaystackWebhookPayload;
+  try {
+    payload = JSON.parse(rawBody) as PaystackWebhookPayload;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+  }
+
+  if (payload.event === "charge.success") {
+    const trackingCode = payload.data?.metadata?.tracking_code;
+    const reference = payload.data?.reference;
+    const supabase = getSupabaseAdmin();
+
+    if (supabase && trackingCode) {
+      await supabase
+        .from("orders")
+        .update({
+          status: "confirmed",
+          payment_reference: reference ?? null,
+          estimated_delivery: "Dispatched to network gateway",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("tracking_code", trackingCode);
+    }
+
+    if (
+      trackingCode &&
+      payload.data?.metadata?.network &&
+      payload.data?.metadata?.bundle_id &&
+      payload.data?.metadata?.recipient_phone
+    ) {
+      await dispatchBundleOrder({
+        trackingCode,
+        network: payload.data.metadata.network,
+        bundleId: payload.data.metadata.bundle_id,
+        volume: "",
+        recipientPhone: payload.data.metadata.recipient_phone,
+      });
+    }
+  }
+
+  return NextResponse.json({ received: true });
+}
