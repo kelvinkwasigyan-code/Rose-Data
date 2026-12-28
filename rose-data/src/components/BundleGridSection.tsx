@@ -86,13 +86,28 @@ export function BundleGridSection({
         </div>
       </div>
 
-      {/* Redesigned Live Network Status Bar */}
+      {/* Live Delivery Time Bar */}
       <div className="mt-5 flex flex-col gap-2.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <div className="flex items-center gap-2">
-          <Activity className="h-3.5 w-3.5 shrink-0 text-[var(--rose-primary)]" />
-          <span className="text-xs font-semibold text-[var(--plum-text)]">
-            Live Network Speed
-          </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Activity className="h-3.5 w-3.5 shrink-0 text-[var(--rose-primary)]" />
+            <div>
+              <span className="text-xs font-semibold text-[var(--plum-text)]">
+                Live Delivery Time
+              </span>
+              <span className="hidden text-xs font-medium text-[var(--rose-muted)] md:inline">
+                {" "}
+                • Est. SIM credit speed
+              </span>
+            </div>
+          </div>
+
+          <a
+            href="#tracker"
+            className="text-xs font-semibold text-[var(--rose-primary)] hover:underline sm:hidden whitespace-nowrap"
+          >
+            Track Order →
+          </a>
         </div>
 
         <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-2.5">
@@ -116,13 +131,18 @@ export function BundleGridSection({
                   {net}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-semibold leading-none ${statusMeta.pillClass}`}
+                  className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-slashed whitespace-nowrap ${statusMeta.pillClass}`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`}
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusMeta.dotClass}`}
                   />
-                  <span>{statusMeta.label}</span>
+                  <span>
+                    <span className="hidden sm:inline">
+                      {statusMeta.label} •{" "}
+                    </span>
+                    {statusMeta.eta}
+                  </span>
                 </span>
               </button>
             );

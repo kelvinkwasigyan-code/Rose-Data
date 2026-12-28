@@ -13,24 +13,28 @@ export const NETWORK_STATUS_META: Record<
   NetworkSpeedStatus,
   {
     label: string;
+    eta: string;
     dotClass: string;
     pillClass: string;
   }
 > = {
   Fast: {
     label: "Fast",
+    eta: "~1 min",
     dotClass: "bg-[#10B981]",
     pillClass:
       "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] dark:border-[#1E4D3B] dark:bg-[#0F2E23] dark:text-[#6EE7B7]",
   },
   Normal: {
     label: "Normal",
+    eta: "~3–5m",
     dotClass: "bg-[#F59E0B]",
     pillClass:
       "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-[#5C441B] dark:bg-[#2E2311] dark:text-[#FCD34D]",
   },
   Delayed: {
     label: "Delayed",
+    eta: "~10–20m",
     dotClass: "bg-[#E04875]",
     pillClass:
       "border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239] dark:border-[#5E2434] dark:bg-[#33131D] dark:text-[#FDA4AF]",
