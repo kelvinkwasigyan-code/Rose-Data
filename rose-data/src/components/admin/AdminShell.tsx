@@ -334,7 +334,7 @@ export function AdminShell({
                 type="button"
                 onClick={() => setProfileOpen(true)}
                 aria-label="Open admin profile"
-                className="flex items-center gap-2 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] py-1 pl-1 pr-2.5 text-xs font-semibold text-[#2E1A22] hover:bg-[#FFF0F4]"
+                className="hidden items-center gap-2 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] py-1 pl-1 pr-2.5 text-xs font-semibold text-[#2E1A22] hover:bg-[#FFF0F4] lg:flex"
               >
                 <span
                   style={{ backgroundColor: profile.avatarColor }}
@@ -459,6 +459,30 @@ export function AdminShell({
                   <X className="h-4 w-4" />
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  setProfileOpen(true);
+                }}
+                className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] p-3 text-left transition-colors hover:bg-[#FFF0F4]"
+              >
+                <span
+                  style={{ backgroundColor: profile.avatarColor }}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-rose-button"
+                >
+                  {initials}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-[#2E1A22]">
+                    {profile.displayName}
+                  </p>
+                  <p className="truncate text-xs font-medium text-[#7A5965]">
+                    Edit profile &amp; accent color
+                  </p>
+                </div>
+              </button>
 
               <div className="mt-4 space-y-1.5">
                 {navItems.map((item) => {
