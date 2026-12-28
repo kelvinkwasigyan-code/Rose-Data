@@ -135,7 +135,7 @@ export function OrderTrackerSection({
       aria-labelledby="tracker-heading"
       className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8"
     >
-      <div className="bg-petal-card rounded-2xl border border-[var(--border-soft)] p-4 shadow-rose-card transition-colors duration-200 sm:rounded-3xl sm:p-7">
+      <div className="rounded-2xl border border-[#FCD34D] bg-gradient-to-b from-[#FFFDF0] via-[#FEF3C7] to-[#FDE68A] p-4 shadow-rose-card transition-colors duration-200 dark:border-[#78350F] dark:from-[#332710] dark:via-[#2A200D] dark:to-[#21180A] sm:rounded-3xl sm:p-7">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
           {/* Left search & sample controls */}
           <div className="min-w-0 max-w-full lg:col-span-5">
@@ -162,7 +162,7 @@ export function OrderTrackerSection({
                   placeholder="e.g. RD-3842"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
-                  className="w-full rounded-full border border-[var(--border-soft)] bg-[var(--bg-blush)] py-2.5 pl-10 pr-4 text-sm font-semibold uppercase text-[var(--plum-text)] placeholder:font-normal placeholder:normal-case placeholder:text-[var(--rose-muted)]/60 slashed-zero transition-colors focus:border-[var(--rose-primary)] focus:bg-[var(--surface-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
+                  className="w-full rounded-full border border-[#FCD34D] bg-white/90 py-2.5 pl-10 pr-4 text-sm font-semibold uppercase text-[var(--plum-text)] placeholder:font-normal placeholder:normal-case placeholder:text-[var(--rose-muted)]/70 slashed-zero transition-colors focus:border-[var(--rose-primary)] focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] dark:border-[#78350F] dark:bg-[#2A200D] dark:focus:bg-[#332710]"
                 />
               </div>
               <button
@@ -334,7 +334,7 @@ export function OrderTrackerSection({
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-soft)] bg-[var(--bg-blush)] px-6 py-12 text-center">
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#F59E0B]/50 bg-[#FFFBEB]/80 px-6 py-12 text-center dark:border-[#78350F] dark:bg-[#2A200D]/80">
                 <Search className="h-8 w-8 text-[var(--rose-primary)]/60" />
                 <p className="mt-3 font-sans text-lg font-bold text-[var(--plum-text)] tabular-slashed">
                   {normalizedQuery
