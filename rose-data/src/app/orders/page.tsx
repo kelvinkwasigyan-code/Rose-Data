@@ -104,18 +104,13 @@ export default function OrdersPage() {
       <header className="sticky top-0 z-30 border-b border-[var(--border-soft)]/80 bg-white/95 dark:bg-[var(--surface-card)]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card"
-            >
-              <Image
-                src="/rose-logo.png"
-                alt=""
-                width={32}
-                height={32}
-                className="h-full w-full object-contain"
-              />
-            </span>
+            <Image
+              src="/rose-logo.png"
+              alt=""
+              width={44}
+              height={44}
+              className="h-11 w-11 shrink-0 rounded-xl object-contain"
+            />
             <div className="flex items-center gap-2">
               <span className="font-serif text-lg font-semibold text-[var(--plum-text)]">
                 Rose Data

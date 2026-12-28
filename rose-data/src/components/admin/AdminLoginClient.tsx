@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -49,18 +49,13 @@ export function AdminLoginClient({ adminBasePath }: { adminBasePath: string }) {
             href="/"
             className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572]"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[#F3DCE3] bg-white p-0.5 shadow-rose-card"
-            >
-              <Image
-                src="/rose-logo.png"
-                alt=""
-                width={32}
-                height={32}
-                className="h-full w-full object-contain"
-              />
-            </span>
+            <Image
+              src="/rose-logo.png"
+              alt=""
+              width={44}
+              height={44}
+              className="h-11 w-11 shrink-0 rounded-xl object-contain"
+            />
             <span className="font-serif text-xl font-semibold text-[#2E1A22]">
               Rose Data
             </span>

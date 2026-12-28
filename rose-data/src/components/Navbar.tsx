@@ -55,18 +55,13 @@ export function Navbar({
             href="#"
             className="group flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card transition-transform duration-200 group-hover:scale-105"
-            >
-              <Image
-                src="/rose-logo.png"
-                alt=""
-                width={32}
-                height={32}
-                className="h-full w-full object-contain"
-              />
-            </span>
+            <Image
+              src="/rose-logo.png"
+              alt=""
+              width={44}
+              height={44}
+              className="h-11 w-11 shrink-0 rounded-xl object-contain transition-transform duration-200 group-hover:scale-105"
+            />
             <span className="truncate font-serif text-xl font-semibold tracking-tight text-[var(--plum-text)]">
               Rose Data
             </span>
@@ -168,18 +163,13 @@ export function Navbar({
             <div>
               <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-4">
                 <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card"
-                  >
-                    <Image
-                      src="/rose-logo.png"
-                      alt=""
-                      width={28}
-                      height={28}
-                      className="h-full w-full object-contain"
-                    />
-                  </span>
+                  <Image
+                    src="/rose-logo.png"
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="h-10 w-10 shrink-0 rounded-xl object-contain"
+                  />
                   <span className="font-serif text-lg font-semibold text-[var(--plum-text)]">
                     Rose Data
                   </span>

@@ -15,18 +15,13 @@ export function Footer() {
               href="#"
               className="inline-flex items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
             >
-              <span
-                aria-hidden="true"
-                className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card"
-              >
-                <Image
-                  src="/rose-logo.png"
-                  alt=""
-                  width={24}
-                  height={24}
-                  className="h-full w-full object-contain"
-                />
-              </span>
+              <Image
+                src="/rose-logo.png"
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 shrink-0 rounded-xl object-contain"
+              />
               <span className="font-serif text-lg font-semibold tracking-tight text-[var(--plum-text)] sm:text-xl">
                 Rose Data
               </span>

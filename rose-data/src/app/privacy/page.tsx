@@ -16,18 +16,13 @@ export default function PrivacyPage() {
             href="/"
             className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border-soft)] bg-white p-0.5 shadow-rose-card"
-            >
-              <Image
-                src="/rose-logo.png"
-                alt=""
-                width={28}
-                height={28}
-                className="h-full w-full object-contain"
-              />
-            </span>
+            <Image
+              src="/rose-logo.png"
+              alt=""
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-xl object-contain"
+            />
             <span className="font-serif text-lg font-semibold text-[var(--plum-text)]">
               Rose Data
             </span>

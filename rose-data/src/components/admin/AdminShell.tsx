@@ -171,18 +171,13 @@ export function AdminShell({
               href={basePath}
               className="flex min-w-0 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572]"
             >
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#F3DCE3] bg-white p-0.5 shadow-rose-card"
-              >
-                <Image
-                  src="/rose-logo.png"
-                  alt=""
-                  width={32}
-                  height={32}
-                  className="h-full w-full object-contain"
-                />
-              </span>
+              <Image
+                src="/rose-logo.png"
+                alt=""
+                width={44}
+                height={44}
+                className="h-11 w-11 shrink-0 rounded-xl object-contain"
+              />
               {!sidebarCollapsed && (
                 <div className="min-w-0">
                   <span className="block truncate font-serif text-lg font-semibold leading-tight text-[#2E1A22]">
@@ -289,18 +284,13 @@ export function AdminShell({
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-2.5">
               <Link href={basePath} className="flex items-center gap-2 lg:hidden">
-                <span
-                  aria-hidden="true"
-                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[#F3DCE3] bg-white p-0.5 shadow-rose-card"
-                >
-                  <Image
-                    src="/rose-logo.png"
-                    alt=""
-                    width={28}
-                    height={28}
-                    className="h-full w-full object-contain"
-                  />
-                </span>
+                <Image
+                  src="/rose-logo.png"
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="h-10 w-10 shrink-0 rounded-xl object-contain"
+                />
                 <span className="font-serif text-lg font-semibold text-[#2E1A22]">
                   Rose Ops
                 </span>
