@@ -217,6 +217,8 @@ export async function getStoreSettings(): Promise<StorefrontSettings> {
           DEFAULT_STORE_SETTINGS.dispatchLockReason,
         adminPasswordHash:
           (data.admin_password_hash as string | null) ?? undefined,
+        adminPinHash:
+          (data.admin_pin_hash as string | null) ?? undefined,
       };
     }
   }
@@ -250,6 +252,9 @@ export async function saveStoreSettings(
         dispatch_lock_reason: next.dispatchLockReason,
         ...(next.adminPasswordHash !== undefined
           ? { admin_password_hash: next.adminPasswordHash }
+          : {}),
+        ...(next.adminPinHash !== undefined
+          ? { admin_pin_hash: next.adminPinHash || null }
           : {}),
         updated_at: new Date().toISOString(),
       },

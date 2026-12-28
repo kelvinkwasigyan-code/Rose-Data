@@ -59,6 +59,14 @@ export default function AdminSecurityPage() {
     ok: boolean;
     message: string;
   } | null>(null);
+  const [hasPinConfigured, setHasPinConfigured] = useState(false);
+  const [pinCode, setPinCode] = useState("");
+  const [confirmPinCode, setConfirmPinCode] = useState("");
+  const [savingPin, setSavingPin] = useState(false);
+  const [pinFeedback, setPinFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
 
   const loadSecurity = async () => {
     const res = await fetch("/api/admin/security");
@@ -67,11 +75,13 @@ export default function AdminSecurityPage() {
         dispatchLocked: boolean;
         dispatchLockReason: string;
         alertSecurity: boolean;
+        hasPinConfigured?: boolean;
         sessions: AdminSessionRecord[];
       };
       setDispatchLocked(json.dispatchLocked);
       setDispatchLockReason(json.dispatchLockReason);
       setAlertSecurity(json.alertSecurity);
+      setHasPinConfigured(Boolean(json.hasPinConfigured));
       setSessions(json.sessions ?? []);
     }
   };
@@ -86,6 +96,7 @@ export default function AdminSecurityPage() {
             dispatchLocked: boolean;
             dispatchLockReason: string;
             alertSecurity: boolean;
+            hasPinConfigured?: boolean;
             sessions: AdminSessionRecord[];
           } | null
         ) => {
@@ -93,6 +104,7 @@ export default function AdminSecurityPage() {
           setDispatchLocked(json.dispatchLocked);
           setDispatchLockReason(json.dispatchLockReason);
           setAlertSecurity(json.alertSecurity);
+          setHasPinConfigured(Boolean(json.hasPinConfigured));
           setSessions(json.sessions ?? []);
         }
       )
@@ -172,6 +184,67 @@ export default function AdminSecurityPage() {
       });
     } finally {
       setChangingPw(false);
+    }
+  };
+
+  const handleSavePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPinFeedback(null);
+    if (!/^\d{6}$/.test(pinCode)) {
+      setPinFeedback({
+        ok: false,
+        message: "Code must be exactly 6 digits.",
+      });
+      return;
+    }
+    if (pinCode !== confirmPinCode) {
+      setPinFeedback({
+        ok: false,
+        message: "6-digit codes do not match.",
+      });
+      return;
+    }
+    setSavingPin(true);
+    try {
+      const res = await fetch("/api/admin/security/pin", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: pinCode, confirmPin: confirmPinCode }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        setPinFeedback({
+          ok: false,
+          message: json.error ?? "Failed to save 6-digit code.",
+        });
+        return;
+      }
+      setPinCode("");
+      setConfirmPinCode("");
+      setHasPinConfigured(true);
+      setPinFeedback({
+        ok: true,
+        message: "6-digit idle unlock code saved.",
+      });
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
+  const handleRemovePin = async () => {
+    setSavingPin(true);
+    setPinFeedback(null);
+    try {
+      const res = await fetch("/api/admin/security/pin", { method: "DELETE" });
+      if (res.ok) {
+        setHasPinConfigured(false);
+        setPinFeedback({
+          ok: true,
+          message: "6-digit idle unlock code removed.",
+        });
+      }
+    } finally {
+      setSavingPin(false);
     }
   };
 
@@ -305,6 +378,107 @@ export default function AdminSecurityPage() {
             >
               {changingPw ? "Updating..." : "Update Password"}
             </button>
+          </div>
+        </form>
+      </section>
+
+      {/* 6-Digit Idle Unlock Code Card */}
+      <section className="rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F3DCE3] pb-4">
+          <div className="flex items-center gap-2.5">
+            <Lock className="h-5 w-5 text-[#D64572]" />
+            <div>
+              <h2 className="font-sans text-base font-bold text-[#2E1A22]">
+                6-Digit Idle Unlock Code
+              </h2>
+              <p className="text-xs font-medium text-[#7A5965]">
+                Quickly unlock the admin portal with a 6-digit code after 1 hour of inactivity.
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+              hasPinConfigured
+                ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+                : "border-[#F3DCE3] bg-[#FFF7F9] text-[#7A5965]"
+            }`}
+          >
+            {hasPinConfigured ? "Code Active" : "Not Set"}
+          </span>
+        </div>
+
+        <form onSubmit={handleSavePin} className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-[#2E1A22]">
+              New 6-Digit Code
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              required
+              value={pinCode}
+              onChange={(e) =>
+                setPinCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+              }
+              placeholder="6 digits (e.g. 123456)"
+              className="mt-1.5 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2.5 font-mono text-xs font-semibold tracking-widest text-[#2E1A22] tabular-slashed"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#2E1A22]">
+              Confirm 6-Digit Code
+            </label>
+            <input
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              required
+              value={confirmPinCode}
+              onChange={(e) =>
+                setConfirmPinCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+              }
+              placeholder="Re-enter 6 digits"
+              className="mt-1.5 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2.5 font-mono text-xs font-semibold tracking-widest text-[#2E1A22] tabular-slashed"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 sm:col-span-2">
+            {pinFeedback ? (
+              <p
+                className={`text-xs font-semibold ${
+                  pinFeedback.ok ? "text-[#065F46]" : "text-[#B91C1C]"
+                }`}
+              >
+                {pinFeedback.message}
+              </p>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex items-center gap-2">
+              {hasPinConfigured && (
+                <button
+                  type="button"
+                  disabled={savingPin}
+                  onClick={() => void handleRemovePin()}
+                  className="rounded-full border border-[#FCA5A5] bg-[#FEE2E2]/60 px-4 py-2 text-xs font-semibold text-[#B91C1C] disabled:opacity-60 whitespace-nowrap"
+                >
+                  Remove Code
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingPin}
+                className="rounded-full bg-rose-cta-gradient px-5 py-2 text-xs font-semibold text-white shadow-rose-button disabled:opacity-60 whitespace-nowrap"
+              >
+                {savingPin ? "Saving..." : hasPinConfigured ? "Update Code" : "Set 6-Digit Code"}
+              </button>
+            </div>
           </div>
         </form>
       </section>

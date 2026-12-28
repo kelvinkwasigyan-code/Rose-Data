@@ -77,6 +77,7 @@ export interface StorefrontSettings {
   dispatchLocked: boolean;
   dispatchLockReason: string;
   adminPasswordHash?: string;
+  adminPinHash?: string;
 }
 
 export interface AuditLogEntry {

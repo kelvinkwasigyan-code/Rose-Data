@@ -1,18 +1,45 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { AdminPinLockScreen } from "@/components/admin/AdminPinLockScreen";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { getAdminBasePath, getAdminSession } from "@/lib/admin-auth";
+import {
+  getAdminBasePath,
+  getAdminSession,
+  hasValidAdminTokenIgnoringIdle,
+} from "@/lib/admin-auth";
+import { getStoreSettings } from "@/lib/admin-store";
 
 async function AdminAuthGate({ children }: { children: React.ReactNode }) {
   await connection();
   const basePath = getAdminBasePath();
-  const session = await getAdminSession();
+  const [session, settings] = await Promise.all([
+    getAdminSession(),
+    getStoreSettings(),
+  ]);
+  const hasPinConfigured = Boolean(settings.adminPinHash);
+
   if (!session.authenticated) {
+    if (hasPinConfigured) {
+      const tokenCheck = await hasValidAdminTokenIgnoringIdle();
+      if (tokenCheck.valid) {
+        return (
+          <AdminPinLockScreen
+            actorEmail={tokenCheck.actorEmail}
+            basePath={basePath}
+          />
+        );
+      }
+    }
     redirect(`${basePath}/login`);
   }
+
   return (
-    <AdminShell actorEmail={session.actorEmail} basePath={basePath}>
+    <AdminShell
+      actorEmail={session.actorEmail}
+      basePath={basePath}
+      hasPinConfigured={hasPinConfigured}
+    >
       {children}
     </AdminShell>
   );

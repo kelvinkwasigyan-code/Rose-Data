@@ -20,6 +20,7 @@ export async function GET() {
     alertSecurity: settings.alertSecurity,
     alertFailed: settings.alertFailed,
     alertLowStock: settings.alertLowStock,
+    hasPinConfigured: Boolean(settings.adminPinHash),
     sessions,
   });
 }

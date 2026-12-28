@@ -24,6 +24,7 @@ import {
   AdminProfileModal,
   type AdminProfileState,
 } from "./AdminModals";
+import { AdminPinLockScreen } from "./AdminPinLockScreen";
 
 interface NavBadges {
   totalOrders: number;
@@ -39,10 +40,12 @@ const DEFAULT_PROFILE: AdminProfileState = {
 export function AdminShell({
   actorEmail,
   basePath,
+  hasPinConfigured = false,
   children,
 }: {
   actorEmail: string;
   basePath: string;
+  hasPinConfigured?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -51,6 +54,7 @@ export function AdminShell({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
+  const [idleLocked, setIdleLocked] = useState(false);
   const [profile, setProfile] = useState<AdminProfileState>(DEFAULT_PROFILE);
   const [badges, setBadges] = useState<NavBadges>({
     totalOrders: 0,
@@ -99,28 +103,15 @@ export function AdminShell({
   const lastHeartbeatRef = useRef<number>(0);
 
   useEffect(() => {
-    const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+    const IDLE_TIMEOUT_MS = 60 * 60 * 1000; // 1 hour
     const STORAGE_KEY = "rose_admin_last_active";
     const now = Date.now();
 
-    try {
-      const saved = Number(localStorage.getItem(STORAGE_KEY) || "0");
-      if (saved > 0 && now - saved >= IDLE_TIMEOUT_MS) {
-        void fetch("/api/admin/auth", { method: "DELETE" }).finally(() => {
-          localStorage.removeItem(STORAGE_KEY);
-          window.location.replace(`${basePath}/login`);
-        });
+    const triggerIdleLockOrLogout = () => {
+      if (hasPinConfigured) {
+        setIdleLocked(true);
         return;
       }
-      localStorage.setItem(STORAGE_KEY, String(now));
-    } catch {
-      // Ignore storage errors
-    }
-
-    lastActivityRef.current = now;
-    lastHeartbeatRef.current = now;
-
-    const forceLogout = () => {
       try {
         localStorage.removeItem(STORAGE_KEY);
       } catch {
@@ -131,10 +122,25 @@ export function AdminShell({
       });
     };
 
+    try {
+      const saved = Number(localStorage.getItem(STORAGE_KEY) || "0");
+      if (saved > 0 && now - saved >= IDLE_TIMEOUT_MS) {
+        const t = window.setTimeout(triggerIdleLockOrLogout, 0);
+        return () => window.clearTimeout(t);
+      }
+      localStorage.setItem(STORAGE_KEY, String(now));
+    } catch {
+      // Ignore storage errors
+    }
+
+    lastActivityRef.current = now;
+    lastHeartbeatRef.current = now;
+
     const recordActivity = () => {
+      if (idleLocked) return;
       const current = Date.now();
       if (current - lastActivityRef.current >= IDLE_TIMEOUT_MS) {
-        forceLogout();
+        triggerIdleLockOrLogout();
         return;
       }
       lastActivityRef.current = current;
@@ -147,13 +153,14 @@ export function AdminShell({
         lastHeartbeatRef.current = current;
         fetch("/api/admin/auth", { method: "PATCH" })
           .then((res) => {
-            if (res.status === 401) forceLogout();
+            if (res.status === 401) triggerIdleLockOrLogout();
           })
           .catch(() => {});
       }
     };
 
     const checkIdle = () => {
+      if (idleLocked) return;
       let latest = lastActivityRef.current;
       try {
         const stored = Number(localStorage.getItem(STORAGE_KEY) || "0");
@@ -162,7 +169,7 @@ export function AdminShell({
         // Ignore storage errors
       }
       if (Date.now() - latest >= IDLE_TIMEOUT_MS) {
-        forceLogout();
+        triggerIdleLockOrLogout();
       }
     };
 
@@ -192,7 +199,7 @@ export function AdminShell({
       document.removeEventListener("visibilitychange", handleVisibility);
       window.clearInterval(interval);
     };
-  }, [basePath]);
+  }, [basePath, idleLocked, hasPinConfigured]);
 
   const navItems: {
     href: string;
@@ -645,6 +652,17 @@ export function AdminShell({
         onClose={() => setAnnounceOpen(false)}
         onPublished={() => router.refresh()}
       />
+      {idleLocked && (
+        <AdminPinLockScreen
+          actorEmail={actorEmail}
+          basePath={basePath}
+          onUnlocked={() => {
+            lastActivityRef.current = Date.now();
+            lastHeartbeatRef.current = Date.now();
+            setIdleLocked(false);
+          }}
+        />
+      )}
     </div>
   );
 }

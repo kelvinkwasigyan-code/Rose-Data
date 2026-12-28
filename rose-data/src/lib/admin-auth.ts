@@ -13,7 +13,7 @@ export const ADMIN_COOKIE_NAME = "rose_admin_session";
 export const SUPABASE_ACCESS_COOKIE = "rose_sb_access_token";
 export const ADMIN_PRICING_UNLOCK_COOKIE = "rose_admin_pricing_unlock";
 export const ADMIN_LAST_ACTIVE_COOKIE = "rose_admin_last_active";
-export const ADMIN_IDLE_TIMEOUT_MS = 1000 * 60 * 15; // 15 minutes
+export const ADMIN_IDLE_TIMEOUT_MS = 1000 * 60 * 60; // 1 hour
 const SESSION_TTL_MS = 1000 * 60 * 60 * 4; // 4 hours
 const PRICING_UNLOCK_TTL_MS = 1000 * 60 * 15; // 15 minutes
 
@@ -227,6 +227,59 @@ export async function isPricingUnlocked(): Promise<boolean> {
   return timingSafeEqual(sigBuf, expectedBuf);
 }
 
+export async function hasValidAdminTokenIgnoringIdle(): Promise<{
+  valid: boolean;
+  actorEmail: string;
+  sessionId?: string;
+}> {
+  const cookieStore = await cookies();
+
+  const sbToken = cookieStore.get(SUPABASE_ACCESS_COOKIE)?.value;
+  if (sbToken) {
+    const supabase = getSupabaseAdmin();
+    if (supabase) {
+      const { data, error } = await supabase.auth.getUser(sbToken);
+      const user = data?.user;
+      const role =
+        (user?.app_metadata?.role as string | undefined) ||
+        (user?.user_metadata?.role as string | undefined);
+      if (!error && user && role === "admin") {
+        return {
+          valid: true,
+          actorEmail: user.email ?? "admin@rosedata.gh",
+          sessionId: "supabase-session",
+        };
+      }
+    }
+  }
+
+  const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
+  const verified = verifyAdminSessionToken(token);
+  if (verified.valid) {
+    if (verified.sessionId) {
+      const supabase = getSupabaseAdmin();
+      if (supabase) {
+        const { data } = await supabase
+          .from("admin_sessions")
+          .select("revoked")
+          .eq("id", verified.sessionId)
+          .maybeSingle();
+        if (data?.revoked) {
+          revokedSessionIds.add(verified.sessionId);
+          return { valid: false, actorEmail: "" };
+        }
+      }
+    }
+    return {
+      valid: true,
+      actorEmail: verified.actorEmail ?? "admin@rosedata.gh",
+      sessionId: verified.sessionId,
+    };
+  }
+
+  return { valid: false, actorEmail: "" };
+}
+
 export async function getAdminSession(): Promise<{
   authenticated: boolean;
   actorEmail: string;
@@ -242,48 +295,12 @@ export async function getAdminSession(): Promise<{
     return { authenticated: false, actorEmail: "" };
   }
 
-  // 1. Check Supabase Auth access token + admin role if present
-  const sbToken = cookieStore.get(SUPABASE_ACCESS_COOKIE)?.value;
-  if (sbToken) {
-    const supabase = getSupabaseAdmin();
-    if (supabase) {
-      const { data, error } = await supabase.auth.getUser(sbToken);
-      const user = data?.user;
-      const role =
-        (user?.app_metadata?.role as string | undefined) ||
-        (user?.user_metadata?.role as string | undefined);
-      if (!error && user && role === "admin") {
-        return {
-          authenticated: true,
-          actorEmail: user.email ?? "admin@rosedata.gh",
-          sessionId: "supabase-session",
-        };
-      }
-    }
-  }
-
-  // 2. Fallback to signed HTTP-only admin session cookie
-  const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
-  const verified = verifyAdminSessionToken(token);
-  if (verified.valid) {
-    if (verified.sessionId) {
-      const supabase = getSupabaseAdmin();
-      if (supabase) {
-        const { data } = await supabase
-          .from("admin_sessions")
-          .select("revoked")
-          .eq("id", verified.sessionId)
-          .maybeSingle();
-        if (data?.revoked) {
-          revokedSessionIds.add(verified.sessionId);
-          return { authenticated: false, actorEmail: "" };
-        }
-      }
-    }
+  const tokenCheck = await hasValidAdminTokenIgnoringIdle();
+  if (tokenCheck.valid) {
     return {
       authenticated: true,
-      actorEmail: verified.actorEmail ?? "admin@rosedata.gh",
-      sessionId: verified.sessionId,
+      actorEmail: tokenCheck.actorEmail,
+      sessionId: tokenCheck.sessionId,
     };
   }
 
