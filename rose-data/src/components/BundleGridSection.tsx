@@ -92,10 +92,10 @@ export function BundleGridSection({
         const statusMeta = NETWORK_STATUS_META[activeStatus];
         const deliveryCopy =
           activeStatus === "Fast"
-            ? "Instant Delivery: Arrives in under 10 mins"
+            ? "Arrives in under 10 mins"
             : activeStatus === "Normal"
-              ? "Standard Delivery: Arrives in 10–20 mins"
-              : "Carrier Delay: Arrives in 20–45 mins";
+              ? "Arrives in 10–20 mins"
+              : "Arrives in 20–45 mins";
 
         return (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] px-4 py-3 shadow-rose-card">
