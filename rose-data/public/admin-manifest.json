@@ -8,8 +8,8 @@
   "theme_color": "#D64572",
   "icons": [
     {
-      "src": "/opengraph-image",
-      "sizes": "1200x630",
+      "src": "/rose-logo.png",
+      "sizes": "512x512",
       "type": "image/png"
     }
   ]

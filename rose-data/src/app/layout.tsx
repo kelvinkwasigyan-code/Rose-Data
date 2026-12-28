@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { PwaInstallPrompt } from "@/components/PwaInstallPrompt";
 import { SplashScreen } from "@/components/SplashScreen";
 import "./globals.css";
 
@@ -23,11 +24,17 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  themeColor: "#D64572",
 };
 
 export const metadata: Metadata = {
   title: "Rose Data",
   description: "Fast, pretty data bundles for MTN, Telecel & AT.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Rose Data",
+  },
   openGraph: {
     title: "Rose Data",
     description: "Fast, pretty data bundles for MTN, Telecel & AT.",
@@ -53,6 +60,7 @@ export default function RootLayout({
       <body className="font-sans bg-[var(--bg-blush)] text-[var(--plum-text)] antialiased overflow-x-clip transition-colors duration-200">
         <SplashScreen />
         {children}
+        <PwaInstallPrompt />
       </body>
     </html>
   );
