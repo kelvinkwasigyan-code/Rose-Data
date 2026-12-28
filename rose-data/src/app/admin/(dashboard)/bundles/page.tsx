@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Lock, Plus, Tag, Trash2, Unlock } from "lucide-react";
+import { Lock, Tag, Trash2, Unlock } from "lucide-react";
 import { NETWORK_META } from "@/data/bundles";
 import type { AdminBundle, PromoCode } from "@/lib/admin-types";
 
