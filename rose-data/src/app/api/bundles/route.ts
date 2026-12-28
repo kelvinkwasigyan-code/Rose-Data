@@ -1,44 +1,24 @@
 import { NextResponse } from "next/server";
-import { DATA_BUNDLES, type DataBundle, type NetworkId } from "@/data/bundles";
-import { fetchAvailableBundles } from "@/lib/bundle-server";
-import { getSupabaseAdmin } from "@/lib/supabase";
+import type { DataBundle } from "@/data/bundles";
+import { getAdminBundles } from "@/lib/admin-store";
+import { isBundleServerConfigured } from "@/lib/bundle-server";
 
 export async function GET() {
-  const providerBundles = await fetchAvailableBundles();
-  if (providerBundles && providerBundles.length > 0) {
-    return NextResponse.json({
-      bundles: providerBundles,
-      source: "bundleserver",
-    });
-  }
-
-  const supabase = getSupabaseAdmin();
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("bundles")
-      .select("id, network, volume, price_ghs, validity, tagline, popular")
-      .eq("active", true)
-      .order("price_ghs", { ascending: true });
-
-    if (!error && data && data.length > 0) {
-      const dbBundles: DataBundle[] = data.map((row) => ({
-        id: row.id as string,
-        network: row.network as NetworkId,
-        volume: row.volume as string,
-        priceGhs: Number(row.price_ghs),
-        validity: row.validity as string,
-        tagline: row.tagline as string,
-        popular: Boolean(row.popular),
-      }));
-      return NextResponse.json({
-        bundles: dbBundles,
-        source: "supabase",
-      });
-    }
-  }
+  const adminBundles = await getAdminBundles();
+  const bundles: DataBundle[] = adminBundles
+    .filter((b) => b.inStock)
+    .map((b) => ({
+      id: b.id,
+      network: b.network,
+      volume: b.volume,
+      priceGhs: b.priceGhs,
+      validity: b.validity,
+      tagline: b.tagline,
+      popular: b.popular,
+    }));
 
   return NextResponse.json({
-    bundles: DATA_BUNDLES,
-    source: "mock",
+    bundles,
+    source: isBundleServerConfigured() ? "bundleserver+catalog" : "catalog",
   });
 }
