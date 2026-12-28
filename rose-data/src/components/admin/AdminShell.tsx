@@ -304,7 +304,7 @@ export function AdminShell({
                 />
                 {dispatchLocked
                   ? "Dispatch Locked"
-                  : "Bundle Server Online"}
+                  : "Gateway Online"}
               </span>
             </div>
 

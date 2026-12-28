@@ -325,7 +325,7 @@ export function ManualDispatchModal({
         return;
       }
       setFeedback(
-        `Dispatched ${json.order?.trackingCode} (${json.order?.status}) via Bundle Server.`
+        `Dispatched ${json.order?.trackingCode} (${json.order?.status}).`
       );
       setPhoneNumber("");
       setRecipientName("");

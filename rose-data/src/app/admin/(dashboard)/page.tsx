@@ -80,8 +80,7 @@ export default function AdminOverviewPage() {
             Executive Dashboard
           </h1>
           <p className="mt-1 text-xs font-medium text-[#7A5965] sm:text-sm">
-            Live Storefront sales, Paystack payments, and Bundle Server
-            fulfillment.
+            Live Storefront sales, Paystack payments, and automated fulfillment.
           </p>
         </div>
 
@@ -182,7 +181,7 @@ export default function AdminOverviewPage() {
         <div className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#7A5965]">
-              Bundle Server Stock
+              Stock Wallet
             </span>
             <span
               className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${walletBadgeStyle}`}
@@ -309,7 +308,7 @@ export default function AdminOverviewPage() {
             </h2>
           </div>
           <span className="text-xs font-semibold text-[#7A5965]">
-            {data?.stockWallet.note ?? "Bundle Server"}
+            {data?.stockWallet.businessName ?? "Rose Data"}
           </span>
         </div>
 

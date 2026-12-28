@@ -47,7 +47,7 @@ export default function AdminWebhooksPage() {
             Webhook Event Logs
           </h1>
           <p className="mt-1 text-xs font-medium text-[#7A5965] sm:text-sm">
-            Incoming Paystack payment confirmations and Bundle Server delivery
+            Incoming Paystack payment confirmations and fulfillment delivery
             callbacks.
           </p>
         </div>
@@ -58,7 +58,7 @@ export default function AdminWebhooksPage() {
               [
                 { id: "all", label: "All" },
                 { id: "paystack", label: "Paystack" },
-                { id: "bundle-server", label: "Bundle Server" },
+                { id: "bundle-server", label: "Fulfillment" },
               ] as const
             ).map((opt) => (
               <button

@@ -322,7 +322,7 @@ export default function AdminOrdersPage() {
             Order Operations
           </p>
           <h1 className="mt-1 font-serif text-2xl font-semibold text-[#2E1A22] sm:text-3xl">
-            Orders &amp; Bundle Server Dispatch
+            Orders &amp; Fulfillment
           </h1>
           <p className="mt-1 text-xs font-medium text-[#7A5965]">
             Tap any phone number to filter customer history. Refunds verify
@@ -490,7 +490,7 @@ export default function AdminOrdersPage() {
                         {order.bundleVolume}
                       </span>
                       <p className="mt-0.5 text-[11px] font-medium text-[#7A5965]">
-                        Bundle Server{" "}
+                        Rose Dispatch{" "}
                         {order.paystackReference.startsWith("MANUAL-")
                           ? "• Manual"
                           : ""}
@@ -541,7 +541,7 @@ export default function AdminOrdersPage() {
                               "retry_bundle_server"
                             )
                           }
-                          title="Retry via Bundle Server"
+                          title="Retry fulfillment"
                           className="rounded-full border border-[#F3DCE3] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2E1A22] hover:bg-[#FFF0F4] whitespace-nowrap"
                         >
                           ↻ Retry

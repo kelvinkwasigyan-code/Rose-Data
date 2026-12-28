@@ -5,7 +5,7 @@ import { Lock, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import type { AdminSessionRecord } from "@/lib/admin-types";
 
 const LOCK_PRESETS = [
-  "Fulfillment temporarily paused for Bundle Server maintenance.",
+  "Fulfillment temporarily paused for scheduled maintenance.",
   "High carrier congestion on MTN/Telecel — resuming shortly.",
   "Scheduled midnight reconciliation in progress.",
 ];

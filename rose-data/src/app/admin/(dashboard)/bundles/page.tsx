@@ -219,8 +219,7 @@ export default function AdminBundlesPage() {
             Bundles &amp; Promos
           </h1>
           <p className="mt-1 text-xs font-medium text-[#7A5965] sm:text-sm">
-            Auto-syncing live Bundle Server costs, retail margins, and promo
-            codes.
+            Auto-syncing live wholesale costs, retail margins, and promo codes.
           </p>
         </div>
 
