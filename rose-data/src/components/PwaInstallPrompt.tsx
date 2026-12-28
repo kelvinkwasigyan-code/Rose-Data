@@ -126,7 +126,7 @@ export function PwaInstallPrompt() {
         />
         <div className="flex items-center gap-3">
           <Image
-            src="/rose-logo.png"
+            src="/rose-storefront-app-logo.jpg"
             alt="Rose Data"
             width={36}
             height={36}

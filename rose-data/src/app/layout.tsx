@@ -29,6 +29,10 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Rose Data",
   description: "Fast, pretty data bundles for MTN, Telecel & AT.",
+  icons: {
+    icon: "/rose-storefront-app-logo.jpg",
+    apple: "/rose-storefront-app-logo.jpg",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
