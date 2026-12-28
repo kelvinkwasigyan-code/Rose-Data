@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
   Clock,
@@ -46,6 +46,7 @@ export function OrderTrackerSection({
   const [inputValue, setInputValue] = useState(activeCode);
   const [prevActiveCode, setPrevActiveCode] = useState(activeCode);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [liveOrders, setLiveOrders] = useState<Record<string, OrderRecord>>({});
 
   if (activeCode !== prevActiveCode) {
     setPrevActiveCode(activeCode);
@@ -53,16 +54,24 @@ export function OrderTrackerSection({
   }
 
   const normalizedQuery = activeCode.trim().toUpperCase();
-  const matchedOrder = normalizedQuery ? orders[normalizedQuery] : undefined;
+  const matchedOrder = normalizedQuery
+    ? liveOrders[normalizedQuery] ?? orders[normalizedQuery]
+    : undefined;
 
-  const fetchLatestOrder = async (code: string) => {
+  const fetchLatestOrder = useCallback(async (code: string) => {
     if (!code) return;
     setIsRefreshing(true);
     try {
-      const res = await fetch(`/api/orders?code=${encodeURIComponent(code)}`);
+      const res = await fetch(`/api/orders?code=${encodeURIComponent(code)}`, {
+        cache: "no-store",
+      });
       if (res.ok) {
         const data = (await res.json()) as { order?: OrderRecord };
         if (data.order) {
+          setLiveOrders((prev) => ({
+            ...prev,
+            [data.order!.trackingCode.toUpperCase()]: data.order!,
+          }));
           saveRecentOrder(data.order);
         }
       }
@@ -71,7 +80,41 @@ export function OrderTrackerSection({
     } finally {
       setIsRefreshing(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!normalizedQuery) return;
+    let active = true;
+
+    const poll = () => {
+      fetch(`/api/orders?code=${encodeURIComponent(normalizedQuery)}`, {
+        cache: "no-store",
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { order?: OrderRecord } | null) => {
+          if (!active || !data?.order) return;
+          setLiveOrders((prev) => ({
+            ...prev,
+            [data.order!.trackingCode.toUpperCase()]: data.order!,
+          }));
+          saveRecentOrder(data.order);
+        })
+        .catch(() => {});
+    };
+
+    poll();
+    if (matchedOrder?.status === "delivered") {
+      return () => {
+        active = false;
+      };
+    }
+
+    const timer = window.setInterval(poll, 8000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [normalizedQuery, matchedOrder?.status]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +126,7 @@ export function OrderTrackerSection({
   const handleSampleClick = (code: string) => {
     setInputValue(code);
     onActiveCodeChange(code);
+    void fetchLatestOrder(code);
   };
 
   return (
