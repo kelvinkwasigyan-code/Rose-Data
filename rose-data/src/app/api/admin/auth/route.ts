@@ -9,6 +9,7 @@ import {
   registerAdminSession,
   SUPABASE_ACCESS_COOKIE,
 } from "@/lib/admin-auth";
+import { sendResendAlert } from "@/lib/resend";
 import { sendTelegramAlert } from "@/lib/telegram";
 
 const MAX_ATTEMPTS = 5;
@@ -37,10 +38,12 @@ export async function POST(request: Request) {
   const record = failedAttempts.get(ip);
 
   if (record && now < record.resetAt && record.count >= MAX_ATTEMPTS) {
-    void sendTelegramAlert("security", "Admin Login Rate-Limited", [
+    const lockLines = [
       `IP: ${ip}`,
       "5+ failed login attempts in 15 minutes",
-    ]);
+    ];
+    void sendTelegramAlert("security", "Admin Login Rate-Limited", lockLines);
+    void sendResendAlert("security", "Admin Login Rate-Limited", lockLines);
     return NextResponse.json(
       { error: "Too many failed attempts. Try again in 15 minutes." },
       { status: 429 }
@@ -146,10 +149,9 @@ export async function POST(request: Request) {
   });
 
   const response = NextResponse.json({ authenticated: true, actorEmail });
-  void sendTelegramAlert("security", "Admin Signed In", [
-    `Actor: ${actorEmail}`,
-    `IP: ${ip}`,
-  ]);
+  const loginLines = [`Actor: ${actorEmail}`, `IP: ${ip}`];
+  void sendTelegramAlert("security", "Admin Signed In", loginLines);
+  void sendResendAlert("security", "Admin Signed In", loginLines);
   response.cookies.set(ADMIN_COOKIE_NAME, created.token, {
     httpOnly: true,
     sameSite: "lax",

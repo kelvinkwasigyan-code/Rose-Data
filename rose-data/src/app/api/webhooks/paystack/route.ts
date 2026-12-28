@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NetworkId } from "@/data/bundles";
 import { recordWebhookLog } from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
+import { sendResendAlert } from "@/lib/resend";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
 
@@ -80,12 +81,14 @@ export async function POST(request: Request) {
         outcome: "Marked paid & dispatched to Bundle Server",
         payloadSummary: `${payload.data?.metadata?.network ?? ""} • ${payload.data?.metadata?.recipient_phone ?? ""}`,
       });
-      void sendTelegramAlert("new_paid", "New Paid Order", [
+      const paidLines = [
         `Code: ${trackingCode}`,
         `Network: ${payload.data?.metadata?.network ?? "Unknown"}`,
         `Recipient: ${payload.data?.metadata?.recipient_phone ?? "Unknown"}`,
         `Paystack Ref: ${reference ?? "N/A"}`,
-      ]);
+      ];
+      void sendTelegramAlert("new_paid", "New Paid Order", paidLines);
+      void sendResendAlert("new_paid", "New Paid Order", paidLines);
     }
 
     if (

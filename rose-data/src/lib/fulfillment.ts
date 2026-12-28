@@ -4,6 +4,7 @@ import {
   getStockWalletBalance,
   isBundleServerConfigured,
 } from "./bundle-server";
+import { sendResendAlert } from "./resend";
 import { getSupabaseAdmin } from "./supabase";
 import { sendTelegramAlert } from "./telegram";
 
@@ -60,21 +61,33 @@ export async function dispatchBundleOrder(
   }
 
   if (!result.accepted) {
-    void sendTelegramAlert("failed", "Fulfillment Failed", [
+    const alertLines = [
       `Code: ${payload.trackingCode}`,
       `Network: ${payload.network} ${payload.volume}`,
       `Recipient: ${payload.recipientPhone}`,
       `Reason: ${result.error ?? "Bundle Server rejected order"}`,
-    ]);
+    ];
+    void sendTelegramAlert("failed", "Fulfillment Failed", alertLines);
+    void sendResendAlert("failed", "Fulfillment Failed", alertLines);
   } else {
     void getStockWalletBalance().then((wallet) => {
       if (wallet.ok && wallet.data && wallet.data.stock_balance_ghs <= 150) {
         const level =
           wallet.data.stock_balance_ghs <= 50 ? "CRITICAL" : "WARNING";
-        void sendTelegramAlert("low_stock", `Low Stock Wallet (${level})`, [
+        const stockLines = [
           `Balance: GHS ${wallet.data.stock_balance_ghs.toFixed(2)}`,
           `Business: ${wallet.data.business_name}`,
-        ]);
+        ];
+        void sendTelegramAlert(
+          "low_stock",
+          `Low Stock Wallet (${level})`,
+          stockLines
+        );
+        void sendResendAlert(
+          "low_stock",
+          `Low Stock Wallet (${level})`,
+          stockLines
+        );
       }
     });
   }

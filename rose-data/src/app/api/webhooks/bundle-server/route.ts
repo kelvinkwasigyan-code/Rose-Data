@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { recordWebhookLog } from "@/lib/admin-store";
+import { sendResendAlert } from "@/lib/resend";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
 
@@ -64,11 +65,13 @@ export async function POST(request: Request) {
     } else if (event === "order.failed" || rawStatus === "failed") {
       nextStatus = "failed";
       deliveryText = payload.data?.failure_reason ?? "Delivery failed";
-      void sendTelegramAlert("failed", "Bundle Server Delivery Failed", [
+      const failLines = [
         `Code: ${trackingCode}`,
         `Provider Ref: ${providerRef ?? "N/A"}`,
         `Reason: ${deliveryText}`,
-      ]);
+      ];
+      void sendTelegramAlert("failed", "Bundle Server Delivery Failed", failLines);
+      void sendResendAlert("failed", "Bundle Server Delivery Failed", failLines);
     } else if (event === "order.processing" || rawStatus === "processing") {
       nextStatus = "processing";
       deliveryText = "Processing on carrier network";
