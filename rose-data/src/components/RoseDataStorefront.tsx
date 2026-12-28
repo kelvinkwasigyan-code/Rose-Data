@@ -16,7 +16,6 @@ import {
   getSeenAnnouncementsSnapshot,
   getSeenOrdersServerSnapshot,
   getSeenOrdersSnapshot,
-  INITIAL_ORDERS,
   markAllAnnouncementsSeen,
   markAllNotificationsRead,
   markAllOrdersSeen,
@@ -76,7 +75,8 @@ export function RoseDataStorefront() {
     getSeenOrdersSnapshot,
     getSeenOrdersServerSnapshot
   );
-  const [activeTrackingCode, setActiveTrackingCode] = useState("RD-1049");
+  const [activeTrackingCode, setActiveTrackingCode] = useState("");
+  const [apiOrders, setApiOrders] = useState<OrderRecord[]>([]);
   const [isDark, setIsDark] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationBarOpen, setIsNotificationBarOpen] = useState(false);
@@ -99,6 +99,16 @@ export function RoseDataStorefront() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { statuses?: NetworkStatusMap } | null) => {
         if (data?.statuses) setApiNetworkStatuses(data.statuses);
+      })
+      .catch(() => {});
+
+    fetch("/api/orders")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { orders?: OrderRecord[] } | null) => {
+        if (data?.orders && data.orders.length > 0) {
+          setApiOrders(data.orders);
+          setActiveTrackingCode((prev) => prev || data.orders![0].trackingCode);
+        }
       })
       .catch(() => {});
 
@@ -168,13 +178,26 @@ export function RoseDataStorefront() {
     };
   }, [isAnyModalOpen]);
 
-  const orders = useMemo(() => {
-    const merged: Record<string, OrderRecord> = { ...INITIAL_ORDERS };
+  const realRecentOrders = useMemo(() => {
+    const byCode = new Map<string, OrderRecord>();
+    for (const order of apiOrders) {
+      byCode.set(order.trackingCode, order);
+    }
     for (const order of recentOrders) {
+      if (!["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(order.trackingCode)) {
+        byCode.set(order.trackingCode, order);
+      }
+    }
+    return Array.from(byCode.values()).slice(0, 6);
+  }, [apiOrders, recentOrders]);
+
+  const orders = useMemo(() => {
+    const merged: Record<string, OrderRecord> = {};
+    for (const order of realRecentOrders) {
       merged[order.trackingCode] = order;
     }
     return merged;
-  }, [recentOrders]);
+  }, [realRecentOrders]);
 
   const handleToggleTheme = () => {
     setIsDark((prev) => {
@@ -261,7 +284,7 @@ export function RoseDataStorefront() {
         )}
         <OrderTrackerSection
           orders={orders}
-          recentOrders={recentOrders}
+          recentOrders={realRecentOrders}
           activeCode={activeTrackingCode}
           onActiveCodeChange={setActiveTrackingCode}
         />

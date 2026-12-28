@@ -159,7 +159,7 @@ export function OrderTrackerSection({
                 <input
                   type="text"
                   aria-label="Tracking code"
-                  placeholder="e.g. RD-1049"
+                  placeholder="e.g. RD-3842"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   className="w-full rounded-full border border-[var(--border-soft)] bg-[var(--bg-blush)] py-2.5 pl-10 pr-4 text-sm font-semibold uppercase text-[var(--plum-text)] placeholder:font-normal placeholder:normal-case placeholder:text-[var(--rose-muted)]/60 slashed-zero transition-colors focus:border-[var(--rose-primary)] focus:bg-[var(--surface-card)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
@@ -173,31 +173,7 @@ export function OrderTrackerSection({
               </button>
             </form>
 
-            {/* Sample code quick buttons */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-medium text-[var(--rose-muted)]">
-                Sample codes:
-              </span>
-              {["RD-1049", "RD-2084"].map((sample) => {
-                const isSelected = normalizedQuery === sample;
-                return (
-                  <button
-                    key={sample}
-                    type="button"
-                    onClick={() => handleSampleClick(sample)}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold slashed-zero transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] whitespace-nowrap ${
-                      isSelected
-                        ? "border-[var(--rose-primary)] bg-[var(--surface-rose-soft)] text-[var(--rose-primary)]"
-                        : "border-[var(--border-soft)] bg-[var(--bg-blush)] text-[var(--rose-muted)] hover:border-[var(--rose-primary)]/50 hover:text-[var(--plum-text)]"
-                    }`}
-                  >
-                    {sample}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Saved localStorage recent orders for returning buyers */}
+            {/* Saved recent real orders */}
             {recentOrders.length > 0 && (
               <div className="mt-3 border-t border-[var(--border-soft)] pt-3">
                 <p className="text-xs font-semibold text-[var(--plum-text)]">
@@ -361,11 +337,14 @@ export function OrderTrackerSection({
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-soft)] bg-[var(--bg-blush)] px-6 py-12 text-center">
                 <Search className="h-8 w-8 text-[var(--rose-primary)]/60" />
                 <p className="mt-3 font-sans text-lg font-bold text-[var(--plum-text)] tabular-slashed">
-                  No order found for &ldquo;{normalizedQuery || "—"}&rdquo;
+                  {normalizedQuery
+                    ? `No order found for "${normalizedQuery}"`
+                    : "Enter your tracking code to view live status"}
                 </p>
                 <p className="mt-1.5 max-w-sm text-xs font-medium text-[var(--rose-muted)] slashed-zero">
-                  Double-check your tracking code or try sample codes RD-1049
-                  and RD-2084.
+                  {normalizedQuery
+                    ? "Double-check your RD-XXXX tracking code and try again."
+                    : "Recent orders placed on Rose Data will appear here automatically."}
                 </p>
               </div>
             )}

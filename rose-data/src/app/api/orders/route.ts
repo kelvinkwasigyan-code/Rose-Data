@@ -157,23 +157,25 @@ export async function GET(request: Request) {
     }
   }
 
-  const { orders: adminOrders } = await getAdminOrdersList();
-  if (adminOrders.length > 0) {
-    return NextResponse.json({
-      orders: adminOrders.slice(0, 25).map((o) => ({
-        trackingCode: o.trackingCode,
-        network: o.network,
-        bundleVolume: o.bundleVolume,
-        priceGhs: o.priceGhs,
-        phoneNumber: o.phoneNumber,
-        paymentMethod: o.paymentMethod,
-        status: toOrderStep(o.status),
-        createdAt: new Date(o.createdAt).toLocaleString(),
-        estimatedDelivery:
-          o.status === "delivered" ? "Delivered" : "Processing via Bundle Server",
-      })),
-    });
-  }
+  const { orders: adminOrders, fromDatabase } = await getAdminOrdersList();
+  const realOrders = fromDatabase
+    ? adminOrders
+    : adminOrders.filter(
+        (o) => !["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(o.trackingCode)
+      );
 
-  return NextResponse.json({ orders: Object.values(INITIAL_ORDERS) });
+  return NextResponse.json({
+    orders: realOrders.slice(0, 25).map((o) => ({
+      trackingCode: o.trackingCode,
+      network: o.network,
+      bundleVolume: o.bundleVolume,
+      priceGhs: o.priceGhs,
+      phoneNumber: o.phoneNumber,
+      paymentMethod: o.paymentMethod,
+      status: toOrderStep(o.status),
+      createdAt: new Date(o.createdAt).toLocaleString(),
+      estimatedDelivery:
+        o.status === "delivered" ? "Delivered" : "Processing via Bundle Server",
+    })),
+  });
 }
