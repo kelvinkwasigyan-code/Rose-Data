@@ -106,9 +106,19 @@ export function AdminProfileModal({
             <p className="text-xs font-semibold text-[#2E1A22]">
               Avatar Accent
             </p>
-            <div className="mt-2 flex items-center gap-2.5">
-              {["#D64572", "#9E2A52", "#2E1A22", "#B45309", "#1D4ED8"].map(
-                (color) => (
+            <div className="mt-2 flex flex-wrap items-center gap-2.5">
+              {[
+                "#D64572",
+                "#9E2A52",
+                "#2E1A22",
+                "#DC2626",
+                "#B45309",
+                "#047857",
+                "#0F766E",
+                "#1D4ED8",
+                "#4338CA",
+                "#7C3AED",
+              ].map((color) => (
                   <button
                     key={color}
                     type="button"
