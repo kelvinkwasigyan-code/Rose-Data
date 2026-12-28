@@ -55,7 +55,6 @@ export function AdminShell({
     awaitingCount: 0,
     webhooksCount: 0,
   });
-  const [dispatchLocked, setDispatchLocked] = useState(false);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -82,14 +81,10 @@ export function AdminShell({
         (
           json: {
             badges?: NavBadges;
-            health?: { dispatchLocked?: boolean };
           } | null
         ) => {
           if (!active || !json) return;
           if (json.badges) setBadges(json.badges);
-          if (json.health?.dispatchLocked !== undefined) {
-            setDispatchLocked(json.health.dispatchLocked);
-          }
         }
       )
       .catch(() => {});
@@ -289,23 +284,6 @@ export function AdminShell({
                   Rose Ops
                 </span>
               </Link>
-
-              <span
-                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold sm:inline-flex ${
-                  dispatchLocked
-                    ? "border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]"
-                    : "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
-                }`}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    dispatchLocked ? "bg-[#DC2626]" : "bg-[#10B981]"
-                  }`}
-                />
-                {dispatchLocked
-                  ? "Dispatch Locked"
-                  : "Gateway Online"}
-              </span>
             </div>
 
             <div className="flex items-center gap-2">
