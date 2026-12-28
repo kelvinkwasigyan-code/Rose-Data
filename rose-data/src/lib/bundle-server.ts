@@ -116,13 +116,18 @@ export async function fetchAvailableBundles(): Promise<
       const wholesale = Number(item.wholesale_price_ghs);
       if (!Number.isFinite(capacity) || !Number.isFinite(wholesale)) continue;
 
+      const cleanValidity = (item.validity || "Non-Expiry")
+        .replace(/\s*\(\s*90\s*days?\s*\)/gi, "")
+        .replace(/^no\s+expiry$/i, "Non-Expiry")
+        .trim() || "Non-Expiry";
+
       mapped.push({
         id: item.bundle_code,
         network,
         volume: `${capacity} GB`,
         wholesaleCostGhs: wholesale,
         priceGhs: wholesale,
-        validity: item.validity || "Non-Expiry",
+        validity: cleanValidity,
         tagline: `Instant ${item.network_name || network} ${capacity} GB data pack`,
         popular: capacity === 5,
       });
