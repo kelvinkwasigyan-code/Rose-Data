@@ -245,3 +245,46 @@ body {
     animation: none;
   }
 }
+
+/* Dynamic Admin Portal Accent Theme */
+.admin-theme-root {
+  --rose-primary: var(--admin-accent, #D64572);
+}
+
+.admin-theme-root .bg-rose-cta-gradient {
+  background-color: var(--admin-accent, #D64572);
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--admin-accent, #D64572) 86%, white) 0%,
+    var(--admin-accent, #D64572) 60%,
+    color-mix(in srgb, var(--admin-accent, #D64572) 82%, black) 100%
+  );
+}
+
+.admin-theme-root .bg-rose-cta-gradient:hover {
+  background-image: linear-gradient(
+    135deg,
+    var(--admin-accent, #D64572) 0%,
+    color-mix(in srgb, var(--admin-accent, #D64572) 82%, black) 100%
+  );
+}
+
+.admin-theme-root .shadow-rose-button {
+  box-shadow: 0 8px 20px -4px color-mix(in srgb, var(--admin-accent, #D64572) 42%, transparent);
+}
+
+.admin-theme-root .text-\[\#D64572\] {
+  color: var(--admin-accent, #D64572);
+}
+
+.admin-theme-root .border-\[\#D64572\] {
+  border-color: var(--admin-accent, #D64572);
+}
+
+.admin-theme-root .bg-\[\#D64572\] {
+  background-color: var(--admin-accent, #D64572);
+}
+
+.admin-theme-root .accent-\[\#D64572\] {
+  accent-color: var(--admin-accent, #D64572);
+}

@@ -159,7 +159,12 @@ export function AdminShell({
     .toUpperCase();
 
   return (
-    <div className="flex min-h-svh w-full overflow-x-clip bg-[#FFF7F9] text-[#2E1A22]">
+    <div
+      style={
+        { "--admin-accent": profile.avatarColor } as React.CSSProperties
+      }
+      className="admin-theme-root flex min-h-svh w-full overflow-x-clip bg-[#FFF7F9] text-[#2E1A22]"
+    >
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden shrink-0 flex-col justify-between border-r border-[#F3DCE3] bg-white transition-all duration-200 lg:flex ${
