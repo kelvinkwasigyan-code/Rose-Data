@@ -86,7 +86,7 @@ export default function AdminOverviewPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-[#F3DCE3] bg-white p-1 shadow-rose-card">
+          <div className="grid w-full grid-cols-2 gap-1 rounded-2xl border border-[#F3DCE3] bg-white p-1 shadow-rose-card sm:inline-flex sm:w-auto sm:rounded-full">
             {TIMEFRAME_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -194,13 +194,13 @@ export default function AdminOverviewPage() {
       {/* 4-Card Primary Bento KPI Strip */}
       <section
         aria-label="Primary Bento KPIs"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
         {/* 1. Gross Revenue (Clickable -> Paystack History) */}
         <button
           type="button"
           onClick={() => setPaymentsOpen(true)}
-          className="flex flex-col justify-between rounded-3xl border border-[#F3DCE3] bg-white p-5 text-left shadow-rose-card transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#D64572]"
+          className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 text-left shadow-rose-card transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#D64572] sm:rounded-3xl sm:p-5"
         >
           <div className="flex w-full items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#7A5965]">
@@ -211,7 +211,7 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="mt-3">
-            <p className="font-sans text-2xl font-bold text-[#2E1A22] tabular-slashed">
+            <p className="font-sans text-lg font-bold text-[#2E1A22] tabular-slashed sm:text-2xl">
               {data ? `GHS ${data.kpis.grossRevenueGhs.toFixed(2)}` : "—"}
             </p>
             <p className="mt-1 text-xs font-semibold text-[#D64572] tabular-slashed">
@@ -223,7 +223,7 @@ export default function AdminOverviewPage() {
         </button>
 
         {/* 2. Bundle Server Stock Wallet */}
-        <div className="flex flex-col justify-between rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#7A5965]">
               Bundle Server Stock
@@ -235,7 +235,7 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="mt-3">
-            <p className="font-sans text-2xl font-bold text-[#2E1A22] tabular-slashed">
+            <p className="font-sans text-lg font-bold text-[#2E1A22] tabular-slashed sm:text-2xl">
               {data ? `GHS ${data.stockWallet.balanceGhs.toFixed(2)}` : "—"}
             </p>
             <p className="mt-1 text-xs font-medium text-[#7A5965] tabular-slashed">
@@ -248,7 +248,7 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* 3. Delivered Orders + Awaiting Pill */}
-        <div className="flex flex-col justify-between rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#7A5965]">
               Delivered Orders
@@ -258,7 +258,7 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="mt-3">
-            <p className="font-sans text-2xl font-bold text-[#2E1A22] tabular-slashed">
+            <p className="font-sans text-lg font-bold text-[#2E1A22] tabular-slashed sm:text-2xl">
               {data ? `${data.kpis.deliveredCount}` : "—"}
               <span className="ml-1.5 text-sm font-semibold text-[#7A5965]">
                 / {data ? data.kpis.totalOrders : "—"}
@@ -276,7 +276,7 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* 4. Storefront Profit & Data Volume */}
-        <div className="flex flex-col justify-between rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#7A5965]">
               Storefront Volume
@@ -286,7 +286,7 @@ export default function AdminOverviewPage() {
             </span>
           </div>
           <div className="mt-3">
-            <p className="font-sans text-2xl font-bold text-[#2E1A22] tabular-slashed">
+            <p className="font-sans text-lg font-bold text-[#2E1A22] tabular-slashed sm:text-2xl">
               {data ? `${data.kpis.gbSoldTimeframe.toFixed(1)} GB` : "—"}
             </p>
             <p className="mt-1 text-xs font-medium text-[#7A5965] tabular-slashed">

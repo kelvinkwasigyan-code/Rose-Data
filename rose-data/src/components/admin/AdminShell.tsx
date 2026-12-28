@@ -404,7 +404,7 @@ export function AdminShell({
       {/* Mobile Fixed Bottom Tab Bar */}
       <nav
         aria-label="Mobile admin navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#F3DCE3] bg-white/95 px-1 py-1.5 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#F3DCE3] bg-white/95 px-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md lg:hidden"
       >
         {mobilePrimary.map((item) => {
           const Icon = item.icon;

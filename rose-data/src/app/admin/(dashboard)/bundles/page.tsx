@@ -396,7 +396,7 @@ export default function AdminBundlesPage() {
             </button>
           </form>
 
-          <div className="overflow-x-auto rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card">
+          <div className="hidden overflow-x-auto rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card lg:block">
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
                 <tr className="border-b border-[#F3DCE3] text-xs font-semibold text-[#7A5965]">
@@ -510,6 +510,127 @@ export default function AdminBundlesPage() {
                 })}
               </tbody>
             </table>
+          </div>
+
+          {/* Zero-horizontal-scroll Mobile Bundle Cards */}
+          <div className="space-y-3 lg:hidden">
+            {bundles.map((b) => {
+              const netMeta = NETWORK_META[b.network];
+              const marginGhs = b.priceGhs - b.wholesaleCostGhs;
+              const marginPct =
+                b.priceGhs > 0 ? (marginGhs / b.priceGhs) * 100 : 0;
+
+              return (
+                <div
+                  key={b.id}
+                  className="rounded-2xl border border-[#F3DCE3] bg-white p-4 shadow-rose-card"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${netMeta.badgeBg} ${netMeta.badgeText} ${netMeta.badgeBorder}`}
+                      >
+                        {b.network}
+                      </span>
+                      <span className="text-sm font-bold text-[#2E1A22] tabular-slashed">
+                        {b.volume}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleStock(b)}
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${
+                        b.inStock
+                          ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+                          : "border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]"
+                      }`}
+                    >
+                      {b.inStock ? "In Stock" : "Out of Stock"}
+                    </button>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] p-2.5 text-xs tabular-slashed">
+                    <div>
+                      <p className="text-[11px] font-medium text-[#7A5965]">
+                        Wholesale
+                      </p>
+                      <p className="font-semibold text-[#2E1A22]">
+                        GHS {b.wholesaleCostGhs.toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-medium text-[#7A5965]">
+                        Selling
+                      </p>
+                      <p className="font-bold text-[#D64572]">
+                        GHS {b.priceGhs.toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-medium text-[#7A5965]">
+                        Margin
+                      </p>
+                      <p className="font-semibold text-[#059669]">
+                        +{marginPct.toFixed(0)}%
+                      </p>
+                    </div>
+                  </div>
+
+                  {editingId === b.id ? (
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={editWholesale}
+                        onChange={(e) => setEditWholesale(e.target.value)}
+                        placeholder="Cost"
+                        className="w-24 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1.5 text-xs font-semibold text-[#2E1A22]"
+                      />
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={editPrice}
+                        onChange={(e) => setEditPrice(e.target.value)}
+                        placeholder="Price"
+                        className="w-24 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1.5 text-xs font-bold text-[#2E1A22]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveInlinePrice(b)}
+                        className="rounded-full bg-rose-cta-gradient px-3.5 py-1.5 text-xs font-semibold text-white whitespace-nowrap"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        disabled={!pricingUnlocked}
+                        onClick={() => {
+                          setEditingId(b.id);
+                          setEditPrice(String(b.priceGhs));
+                          setEditWholesale(String(b.wholesaleCostGhs));
+                        }}
+                        className="rounded-full border border-[#F3DCE3] bg-white px-3 py-1.5 text-xs font-semibold text-[#2E1A22] disabled:opacity-50 whitespace-nowrap"
+                      >
+                        {pricingUnlocked ? "Edit Price" : "Locked"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteBundle(b.id)}
+                        aria-label={`Delete ${b.network} ${b.volume}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#F3DCE3] bg-[#FFF7F9] text-[#7A5965] hover:text-[#DC2626]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </>
       ) : (

@@ -61,7 +61,7 @@ export function BundleGridSection({
         <div
           role="tablist"
           aria-label="Filter bundles by network"
-          className="inline-flex w-full max-w-full flex-wrap items-center gap-2 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] p-1.5 shadow-rose-card sm:w-auto"
+          className="grid w-full max-w-full grid-cols-3 gap-1.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] p-1.5 shadow-rose-card sm:inline-flex sm:w-auto sm:items-center sm:gap-2"
         >
           {FILTER_TABS.map((tab) => {
             const isActive = activeNetwork === tab.id;
