@@ -397,19 +397,29 @@ export function AdminShell({
       </nav>
 
       {/* Mobile Slide-Out Drawer */}
-      {drawerOpen && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={!drawerOpen}
+        aria-label="More admin sections"
+        className={`fixed inset-0 z-50 flex justify-end transition-[opacity,visibility] duration-300 ease-out lg:hidden ${
+          drawerOpen
+            ? "visible opacity-100 pointer-events-auto"
+            : "invisible opacity-0 pointer-events-none"
+        }`}
+      >
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="More admin sections"
-          className="fixed inset-0 z-50 flex justify-end lg:hidden"
+          aria-hidden="true"
+          onClick={() => setDrawerOpen(false)}
+          className={`fixed inset-0 bg-[#2E1A22]/40 backdrop-blur-xs transition-opacity duration-300 ${
+            drawerOpen ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        <div
+          className={`relative z-10 flex h-full w-72 flex-col justify-between overflow-y-auto border-l border-[#F3DCE3] bg-white p-5 pb-8 shadow-rose-sheet transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            drawerOpen ? "translate-x-0" : "translate-x-full"
+          }`}
         >
-          <div
-            aria-hidden="true"
-            onClick={() => setDrawerOpen(false)}
-            className="fixed inset-0 bg-[#2E1A22]/40 backdrop-blur-xs"
-          />
-          <div className="relative z-10 flex h-full w-72 flex-col justify-between overflow-y-auto border-l border-[#F3DCE3] bg-white p-5 pb-8 shadow-rose-sheet">
             <div>
               <div className="flex items-center justify-between border-b border-[#F3DCE3] pb-4">
                 <span className="font-serif text-lg font-semibold text-[#2E1A22]">
@@ -518,8 +528,7 @@ export function AdminShell({
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </div>
 
       {/* Built-In Modals */}
       <AdminProfileModal

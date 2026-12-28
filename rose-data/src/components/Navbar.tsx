@@ -131,23 +131,33 @@ export function Navbar({
       </header>
 
       {/* Hamburger Menu Overlay & Drawer */}
-      {isMenuOpen && (
+      <div
+        id="rose-nav-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={!isMenuOpen}
+        aria-label="Site navigation"
+        className={`fixed inset-0 z-50 flex justify-end transition-[opacity,visibility] duration-300 ease-out ${
+          isMenuOpen
+            ? "visible opacity-100 pointer-events-auto"
+            : "invisible opacity-0 pointer-events-none"
+        }`}
+      >
+        {/* Backdrop */}
         <div
-          id="rose-nav-drawer"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Site navigation"
-          className="fixed inset-0 z-50 flex justify-end"
-        >
-          {/* Backdrop */}
-          <div
-            aria-hidden="true"
-            onClick={onCloseMenu}
-            className="fixed inset-0 bg-[#160C10]/45 backdrop-blur-xs transition-opacity duration-200"
-          />
+          aria-hidden="true"
+          onClick={onCloseMenu}
+          className={`fixed inset-0 bg-[#160C10]/45 backdrop-blur-xs transition-opacity duration-300 ${
+            isMenuOpen ? "opacity-100" : "opacity-0"
+          }`}
+        />
 
-          {/* Slide-in Drawer */}
-          <nav className="relative z-10 flex h-svh w-full max-w-xs flex-col justify-between border-l border-[var(--border-soft)] bg-[var(--bg-blush)] p-6 shadow-rose-sheet">
+        {/* Slide-in Drawer */}
+        <nav
+          className={`relative z-10 flex h-full w-full max-w-xs flex-col justify-between overflow-y-auto border-l border-[var(--border-soft)] bg-[var(--bg-blush)] p-6 pb-8 shadow-rose-sheet transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isMenuOpen ? "translate-x-0" : "translate-x-full"
+          }`}
+        >
             <div>
               <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-4">
                 <div className="flex items-center gap-2.5">
@@ -223,8 +233,7 @@ export function Navbar({
               </p>
             </div>
           </nav>
-        </div>
-      )}
+      </div>
     </>
   );
 }
