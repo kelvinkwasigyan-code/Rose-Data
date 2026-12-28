@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { SplashScreen } from "@/components/SplashScreen";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -50,6 +51,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${playfair.variable} ${plusJakarta.variable}`}>
       <body className="font-sans bg-[var(--bg-blush)] text-[var(--plum-text)] antialiased overflow-x-clip transition-colors duration-200">
+        <SplashScreen />
         {children}
       </body>
     </html>
