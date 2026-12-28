@@ -283,6 +283,37 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
       }));
     }
   }
+
+  if (isBundleServerConfigured()) {
+    const providerCatalog = await fetchAvailableBundles();
+    if (providerCatalog && providerCatalog.length > 0) {
+      const existingById = new Map(
+        memoryBundles.map((b) => [b.id.toUpperCase(), b])
+      );
+      memoryBundles = providerCatalog.map((p) => {
+        const existing = existingById.get(p.id.toUpperCase());
+        if (existing) {
+          return {
+            ...existing,
+            wholesaleCostGhs: p.wholesaleCostGhs,
+            validity: p.validity || existing.validity,
+          };
+        }
+        return {
+          id: p.id,
+          network: p.network,
+          volume: p.volume,
+          wholesaleCostGhs: p.wholesaleCostGhs,
+          priceGhs: Number((p.wholesaleCostGhs * 1.15).toFixed(2)),
+          validity: p.validity,
+          tagline: p.tagline,
+          inStock: true,
+          popular: p.popular,
+        };
+      });
+    }
+  }
+
   return memoryBundles;
 }
 

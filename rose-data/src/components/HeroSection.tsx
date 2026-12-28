@@ -59,7 +59,7 @@ export function HeroSection() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative flex min-h-[74svh] w-full items-center overflow-hidden bg-rose-hero-mesh py-8 sm:py-10 lg:py-10"
+      className="relative flex min-h-[70svh] w-full items-center overflow-hidden bg-rose-hero-mesh py-5 sm:min-h-[74svh] sm:py-10 lg:py-10"
     >
       {/* Decorative soft radial accents & warm corner sun (pointer-events-none, GPU-only) */}
       <div
@@ -79,42 +79,42 @@ export function HeroSection() {
         className="pointer-events-none absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-[#F3DCE3]/80 blur-3xl"
       />
 
-      <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-7 px-4 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <div className="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-5 px-4 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:px-8">
         {/* Left editorial column */}
         <div className="min-w-0 max-w-full lg:col-span-7">
           <h1
             id="hero-heading"
-            className="font-serif text-4xl font-semibold leading-[1.12] tracking-tight text-[var(--plum-text)] sm:text-5xl lg:text-[3.1rem] xl:text-[3.4rem] text-balance"
+            className="font-serif text-[1.95rem] font-semibold leading-[1.15] tracking-tight text-[var(--plum-text)] sm:text-5xl sm:leading-[1.12] lg:text-[3.1rem] xl:text-[3.4rem] text-balance"
           >
             Stay connected,{" "}
             <span className="italic text-[var(--rose-primary)]">effortlessly</span>{" "}
             every single day.
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--rose-muted)] sm:text-lg">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--rose-muted)] sm:mt-5 sm:text-lg">
             Curated MTN, Telecel, and AT data bundles at sweet everyday prices.
             Check out in seconds with MoMo or Paystack and watch your data land
             live.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5">
             <a
               href="#bundles"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-rose-cta-gradient px-6 py-3.5 text-sm font-semibold text-white shadow-rose-button transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572] whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-rose-cta-gradient px-3.5 py-3 text-xs font-semibold text-white shadow-rose-button transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572] whitespace-nowrap sm:gap-2 sm:px-6 sm:py-3.5 sm:text-sm"
             >
-              <span>Browse Data Bundles</span>
-              <ArrowDownRight className="h-4 w-4 shrink-0" />
+              <span>Browse Bundles</span>
+              <ArrowDownRight className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             </a>
 
             <a
               href="#tracker"
-              className="inline-flex items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--surface-card)]/90 px-6 py-3.5 text-sm font-semibold text-[var(--plum-text)] shadow-rose-card transition-transform duration-200 hover:-translate-y-0.5 hover:border-[var(--rose-primary)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] whitespace-nowrap"
+              className="inline-flex items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--surface-card)]/90 px-3.5 py-3 text-xs font-semibold text-[var(--plum-text)] shadow-rose-card transition-transform duration-200 hover:-translate-y-0.5 hover:border-[var(--rose-primary)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] whitespace-nowrap sm:px-6 sm:py-3.5 sm:text-sm"
             >
               Track an Order
             </a>
           </div>
 
-          <dl className="mt-6 grid grid-cols-3 gap-2.5 border-t border-[var(--border-soft)] pt-4 sm:max-w-lg sm:gap-4">
+          <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-[var(--border-soft)] pt-3.5 sm:mt-6 sm:max-w-lg sm:gap-4 sm:pt-4">
             <div className="min-w-0">
               <dt className="text-xs font-medium text-[var(--rose-muted)]">Networks</dt>
               <dd className="mt-1 font-sans text-xs font-bold text-[var(--plum-text)] tabular-slashed sm:text-lg">
