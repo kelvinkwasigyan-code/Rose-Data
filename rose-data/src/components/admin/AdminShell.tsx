@@ -409,7 +409,7 @@ export function AdminShell({
             onClick={() => setDrawerOpen(false)}
             className="fixed inset-0 bg-[#2E1A22]/40 backdrop-blur-xs"
           />
-          <div className="relative z-10 flex h-svh w-72 flex-col justify-between border-l border-[#F3DCE3] bg-white p-5 shadow-rose-sheet">
+          <div className="relative z-10 flex h-full w-72 flex-col justify-between overflow-y-auto border-l border-[#F3DCE3] bg-white p-5 pb-8 shadow-rose-sheet">
             <div>
               <div className="flex items-center justify-between border-b border-[#F3DCE3] pb-4">
                 <span className="font-serif text-lg font-semibold text-[#2E1A22]">
