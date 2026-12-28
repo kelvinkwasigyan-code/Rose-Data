@@ -27,11 +27,11 @@ export function SplashScreen() {
 
     const fadeTimer = window.setTimeout(() => {
       setPhase("fading");
-    }, 850);
+    }, 1950);
 
     const doneTimer = window.setTimeout(() => {
       setPhase("done");
-    }, 1300);
+    }, 2550);
 
     return () => {
       window.clearTimeout(fadeTimer);
@@ -44,20 +44,26 @@ export function SplashScreen() {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-[100] flex min-h-svh items-center justify-center bg-white transition-[opacity,transform] duration-500 ease-out ${
+      className={`fixed inset-0 z-[100] flex min-h-svh items-center justify-center bg-white transition-[opacity,transform] duration-600 ease-out ${
         phase === "fading"
           ? "pointer-events-none scale-105 opacity-0"
           : "scale-100 opacity-100"
       }`}
     >
-      <Image
-        src="/rose-splash.png"
-        alt="Rose Data"
-        width={280}
-        height={280}
-        priority
-        className="h-56 w-56 object-contain sm:h-72 sm:w-72"
-      />
+      <div className="relative flex items-center justify-center">
+        <div
+          aria-hidden="true"
+          className="rose-splash-halo pointer-events-none absolute h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(214,69,114,0.16)_0%,rgba(255,247,249,0)_72%)] sm:h-80 sm:w-80"
+        />
+        <Image
+          src="/rose-splash.png"
+          alt="Rose Data"
+          width={280}
+          height={280}
+          priority
+          className="rose-splash-logo relative h-56 w-56 object-contain sm:h-72 sm:w-72"
+        />
+      </div>
     </div>
   );
 }

@@ -289,3 +289,56 @@ body {
 .admin-theme-root .accent-\[\#D64572\] {
   accent-color: var(--admin-accent, #D64572);
 }
+
+@keyframes rose-splash-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(10px);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.04) translateY(0);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(0.985) translateY(-2px);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes rose-splash-halo {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  45% {
+    opacity: 0.75;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+}
+
+.rose-splash-logo {
+  animation: rose-splash-pop 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rose-splash-halo {
+  animation: rose-splash-halo 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rose-splash-logo,
+  .rose-splash-halo {
+    animation: none;
+  }
+}
