@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw, Webhook } from "lucide-react";
+import { Webhook } from "lucide-react";
 import type { WebhookLogEntry } from "@/lib/admin-types";
 
 export default function AdminWebhooksPage() {
@@ -9,31 +9,25 @@ export default function AdminWebhooksPage() {
   const [sourceFilter, setSourceFilter] = useState<
     "all" | "paystack" | "bundle-server"
   >("all");
-  const [loading, setLoading] = useState(false);
-
-  const loadLogs = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/webhooks");
-      if (res.ok) {
-        const json = (await res.json()) as { logs?: WebhookLogEntry[] };
-        setLogs(json.logs ?? []);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/webhooks")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { logs?: WebhookLogEntry[] } | null) => {
-        if (active && json?.logs) setLogs(json.logs);
-      })
-      .catch(() => {});
+    const poll = () => {
+      fetch("/api/admin/webhooks")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: { logs?: WebhookLogEntry[] } | null) => {
+          if (active && json?.logs) setLogs(json.logs);
+        })
+        .catch(() => {});
+    };
+
+    poll();
+    const timer = window.setInterval(poll, 10000);
+    window.addEventListener("focus", poll);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", poll);
     };
   }, []);
 
@@ -81,18 +75,6 @@ export default function AdminWebhooksPage() {
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => void loadLogs()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-rose-cta-gradient px-4 py-2 text-xs font-semibold text-white shadow-rose-button whitespace-nowrap"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-            />
-            <span>Refresh</span>
-          </button>
         </div>
       </div>
 

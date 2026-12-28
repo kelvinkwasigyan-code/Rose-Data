@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Lock, Plus, RefreshCw, Tag, Trash2, Unlock } from "lucide-react";
+import { Lock, Plus, Tag, Trash2, Unlock } from "lucide-react";
 import { NETWORK_META, type NetworkId } from "@/data/bundles";
 import type { AdminBundle, PromoCode } from "@/lib/admin-types";
 
@@ -9,7 +9,6 @@ export default function AdminBundlesPage() {
   const [activeTab, setActiveTab] = useState<"bundles" | "promos">("bundles");
   const [bundles, setBundles] = useState<AdminBundle[]>([]);
   const [promos, setPromos] = useState<PromoCode[]>([]);
-  const [syncingCosts, setSyncingCosts] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [pricingUnlocked, setPricingUnlocked] = useState(false);
   const [unlockPassword, setUnlockPassword] = useState("");
@@ -33,28 +32,37 @@ export default function AdminBundlesPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch("/api/admin/bundles").then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/admin/promos").then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/admin/pricing/unlock").then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(
-        ([bJson, pJson, uJson]: [
-          { bundles?: AdminBundle[] } | null,
-          { promos?: PromoCode[] } | null,
-          { unlocked?: boolean } | null,
-        ]) => {
-          if (!active) return;
-          if (bJson?.bundles) setBundles(bJson.bundles);
-          if (pJson?.promos) setPromos(pJson.promos);
-          if (uJson?.unlocked) setPricingUnlocked(true);
-        }
-      )
-      .catch(() => {});
+    const syncCatalog = () => {
+      if (editingId) return;
+      Promise.all([
+        fetch("/api/admin/bundles").then((r) => (r.ok ? r.json() : null)),
+        fetch("/api/admin/promos").then((r) => (r.ok ? r.json() : null)),
+        fetch("/api/admin/pricing/unlock").then((r) => (r.ok ? r.json() : null)),
+      ])
+        .then(
+          ([bJson, pJson, uJson]: [
+            { bundles?: AdminBundle[] } | null,
+            { promos?: PromoCode[] } | null,
+            { unlocked?: boolean } | null,
+          ]) => {
+            if (!active) return;
+            if (bJson?.bundles) setBundles(bJson.bundles);
+            if (pJson?.promos) setPromos(pJson.promos);
+            if (uJson?.unlocked !== undefined) setPricingUnlocked(uJson.unlocked);
+          }
+        )
+        .catch(() => {});
+    };
+
+    syncCatalog();
+    const timer = window.setInterval(syncCatalog, 15000);
+    window.addEventListener("focus", syncCatalog);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", syncCatalog);
     };
-  }, []);
+  }, [editingId]);
 
   const handleUnlockPricing = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -203,30 +211,6 @@ export default function AdminBundlesPage() {
     });
   };
 
-  const handleSyncBaseCosts = async () => {
-    if (syncingCosts) return;
-    setSyncingCosts(true);
-    setSyncNotice(null);
-    try {
-      const res = await fetch("/api/admin/bundles", { method: "PUT" });
-      if (res.ok) {
-        const json = (await res.json()) as {
-          synced: number;
-          bundles: AdminBundle[];
-          fromProvider: boolean;
-        };
-        setBundles(json.bundles);
-        setSyncNotice(
-          json.fromProvider
-            ? `Synced ${json.synced} wholesale costs from Bundle Server.`
-            : "Bundle Server API key not configured; kept local base costs."
-        );
-      }
-    } finally {
-      setSyncingCosts(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -235,26 +219,12 @@ export default function AdminBundlesPage() {
             Bundles &amp; Promos
           </h1>
           <p className="mt-1 text-xs font-medium text-[#7A5965] sm:text-sm">
-            Manage data bundle stock, wholesale margins, and promo discount
+            Auto-syncing live Bundle Server costs, retail margins, and promo
             codes.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {activeTab === "bundles" && (
-            <button
-              type="button"
-              disabled={syncingCosts}
-              onClick={() => void handleSyncBaseCosts()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-white px-4 py-2 text-xs font-semibold text-[#2E1A22] shadow-rose-card transition-transform duration-200 hover:-translate-y-0.5 disabled:opacity-60 whitespace-nowrap"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 text-[#D64572] ${syncingCosts ? "animate-spin" : ""}`}
-              />
-              <span>Sync Base Costs from Bundle Server</span>
-            </button>
-          )}
-
           <div
             role="tablist"
             className="inline-flex rounded-2xl border border-[#F3DCE3] bg-white p-1 shadow-rose-card"

@@ -7,7 +7,6 @@ import {
   Megaphone,
   PackageCheck,
   Plus,
-  RefreshCw,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -28,34 +27,36 @@ const TIMEFRAME_OPTIONS: { id: AdminTimeframe; label: string }[] = [
 export default function AdminOverviewPage() {
   const [timeframe, setTimeframe] = useState<AdminTimeframe>("all");
   const [data, setData] = useState<AdminOverviewPayload | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [paymentsOpen, setPaymentsOpen] = useState(false);
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
 
   const loadOverview = async (range: AdminTimeframe = timeframe) => {
-    setRefreshing(true);
-    try {
-      const res = await fetch(`/api/admin/overview?range=${range}`);
-      if (res.ok) {
-        const json = (await res.json()) as AdminOverviewPayload;
-        setData(json);
-      }
-    } finally {
-      setRefreshing(false);
+    const res = await fetch(`/api/admin/overview?range=${range}`);
+    if (res.ok) {
+      const json = (await res.json()) as AdminOverviewPayload;
+      setData(json);
     }
   };
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/admin/overview?range=${timeframe}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: AdminOverviewPayload | null) => {
-        if (active && json) setData(json);
-      })
-      .catch(() => {});
+    const poll = () => {
+      fetch(`/api/admin/overview?range=${timeframe}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: AdminOverviewPayload | null) => {
+          if (active && json) setData(json);
+        })
+        .catch(() => {});
+    };
+
+    poll();
+    const timer = window.setInterval(poll, 10000);
+    window.addEventListener("focus", poll);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", poll);
     };
   }, [timeframe]);
 
@@ -118,18 +119,6 @@ export default function AdminOverviewPage() {
           >
             <Megaphone className="h-3.5 w-3.5 text-[#D64572]" />
             <span>Announce</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void loadOverview()}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 rounded-full bg-rose-cta-gradient px-4 py-2 text-xs font-semibold text-white shadow-rose-button disabled:opacity-60 whitespace-nowrap"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-            />
-            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
           </button>
         </div>
       </div>

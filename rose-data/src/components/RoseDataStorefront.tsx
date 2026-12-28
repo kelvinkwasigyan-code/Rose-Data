@@ -86,54 +86,64 @@ export function RoseDataStorefront() {
   const [maintenanceMessage, setMaintenanceMessage] = useState("");
 
   useEffect(() => {
-    fetch("/api/bundles")
-      .then((res) => res.json())
-      .then((data: { bundles?: DataBundle[] }) => {
-        if (Array.isArray(data.bundles) && data.bundles.length > 0) {
-          setBundles(data.bundles);
-        }
-      })
-      .catch(() => {});
+    const syncStorefrontFeeds = () => {
+      fetch("/api/bundles")
+        .then((res) => res.json())
+        .then((data: { bundles?: DataBundle[] }) => {
+          if (Array.isArray(data.bundles) && data.bundles.length > 0) {
+            setBundles(data.bundles);
+          }
+        })
+        .catch(() => {});
 
-    fetch("/api/admin/status")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { statuses?: NetworkStatusMap } | null) => {
-        if (data?.statuses) setApiNetworkStatuses(data.statuses);
-      })
-      .catch(() => {});
+      fetch("/api/admin/status")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { statuses?: NetworkStatusMap } | null) => {
+          if (data?.statuses) setApiNetworkStatuses(data.statuses);
+        })
+        .catch(() => {});
 
-    fetch("/api/orders")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { orders?: OrderRecord[] } | null) => {
-        if (data?.orders && data.orders.length > 0) {
-          setApiOrders(data.orders);
-          setActiveTrackingCode((prev) => prev || data.orders![0].trackingCode);
-        }
-      })
-      .catch(() => {});
+      fetch("/api/orders")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { orders?: OrderRecord[] } | null) => {
+          if (data?.orders && data.orders.length > 0) {
+            setApiOrders(data.orders);
+            setActiveTrackingCode((prev) => prev || data.orders![0].trackingCode);
+          }
+        })
+        .catch(() => {});
 
-    fetch("/api/admin/storefront")
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          data: {
-            marqueeText?: string;
-            marqueeEnabled?: boolean;
-            maintenanceMode?: boolean;
-            maintenanceMessage?: string;
-          } | null
-        ) => {
-          if (!data) return;
-          if (data.marqueeText !== undefined) setMarqueeText(data.marqueeText);
-          if (data.marqueeEnabled !== undefined)
-            setMarqueeEnabled(data.marqueeEnabled);
-          if (data.maintenanceMode !== undefined)
-            setMaintenanceMode(data.maintenanceMode);
-          if (data.maintenanceMessage !== undefined)
-            setMaintenanceMessage(data.maintenanceMessage);
-        }
-      )
-      .catch(() => {});
+      fetch("/api/admin/storefront")
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            data: {
+              marqueeText?: string;
+              marqueeEnabled?: boolean;
+              maintenanceMode?: boolean;
+              maintenanceMessage?: string;
+            } | null
+          ) => {
+            if (!data) return;
+            if (data.marqueeText !== undefined) setMarqueeText(data.marqueeText);
+            if (data.marqueeEnabled !== undefined)
+              setMarqueeEnabled(data.marqueeEnabled);
+            if (data.maintenanceMode !== undefined)
+              setMaintenanceMode(data.maintenanceMode);
+            if (data.maintenanceMessage !== undefined)
+              setMaintenanceMessage(data.maintenanceMessage);
+          }
+        )
+        .catch(() => {});
+    };
+
+    syncStorefrontFeeds();
+    const timer = window.setInterval(syncStorefrontFeeds, 20000);
+    window.addEventListener("focus", syncStorefrontFeeds);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", syncStorefrontFeeds);
+    };
   }, []);
 
   useEffect(() => {

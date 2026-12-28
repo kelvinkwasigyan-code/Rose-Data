@@ -147,27 +147,36 @@ export default function AdminOrdersPage() {
       page: String(page),
       pageSize: "10",
     });
-    fetch(`/api/admin/orders?${params.toString()}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          json: {
-            orders: AdminOrder[];
-            allFiltered: AdminOrder[];
-            total: number;
-            totalPages: number;
-          } | null
-        ) => {
-          if (!active || !json) return;
-          setOrders(json.orders);
-          setAllFiltered(json.allFiltered);
-          setTotal(json.total);
-          setTotalPages(json.totalPages);
-        }
-      )
-      .catch(() => {});
+
+    const poll = () => {
+      fetch(`/api/admin/orders?${params.toString()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            json: {
+              orders: AdminOrder[];
+              allFiltered: AdminOrder[];
+              total: number;
+              totalPages: number;
+            } | null
+          ) => {
+            if (!active || !json) return;
+            setOrders(json.orders);
+            setAllFiltered(json.allFiltered);
+            setTotal(json.total);
+            setTotalPages(json.totalPages);
+          }
+        )
+        .catch(() => {});
+    };
+
+    poll();
+    const timer = window.setInterval(poll, 10000);
+    window.addEventListener("focus", poll);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", poll);
     };
   }, [search, network, status, fromDate, toDate, page]);
 
@@ -541,17 +550,6 @@ export default function AdminOrdersPage() {
                           type="button"
                           disabled={actionBusy}
                           onClick={() =>
-                            void runAction(order.trackingCode, "sync_status")
-                          }
-                          title="Sync upstream status"
-                          className="rounded-full border border-[#F3DCE3] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2E1A22] hover:bg-[#FFF0F4] whitespace-nowrap"
-                        >
-                          ↻ Sync
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionBusy}
-                          onClick={() =>
                             void runAction(order.trackingCode, "update_status", {
                               status: "delivered",
                             })
@@ -654,15 +652,6 @@ export default function AdminOrdersPage() {
                 className="rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-1 text-xs font-semibold text-[#2E1A22] whitespace-nowrap"
               >
                 ↻ Retry
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void runAction(order.trackingCode, "sync_status")
-                }
-                className="rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-1 text-xs font-semibold text-[#2E1A22] whitespace-nowrap"
-              >
-                ↻ Sync
               </button>
               <button
                 type="button"
