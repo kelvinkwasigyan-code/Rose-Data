@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { INITIAL_ORDERS, type OrderRecord, type OrderStep } from "@/data/bundles";
+import type { OrderRecord, OrderStep } from "@/data/bundles";
 import { getAdminOrdersList, updateAdminOrderRecord } from "@/lib/admin-store";
 import {
   checkBundleServerOrderStatus,
@@ -121,11 +121,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ order: record });
     }
 
-    const fallback = INITIAL_ORDERS[code] ?? null;
-    if (!fallback) {
-      return NextResponse.json({ error: "Order not found." }, { status: 404 });
-    }
-    return NextResponse.json({ order: fallback });
+    return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
 
   if (supabase) {

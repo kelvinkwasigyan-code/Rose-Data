@@ -394,24 +394,7 @@ export function saveNetworkStatuses(next: NetworkStatusMap): void {
   }
 }
 
-export const INITIAL_NOTIFICATIONS: OrderNotification[] = [
-  {
-    id: "notif-1049",
-    trackingCode: "RD-1049",
-    title: "Order RD-1049 Delivered",
-    message: "MTN 5 GB bundle has been credited to 0248192045.",
-    createdAt: "Today, 14:22 GMT",
-    read: false,
-  },
-  {
-    id: "notif-2084",
-    trackingCode: "RD-2084",
-    title: "Order RD-2084 Dispatched",
-    message: "Telecel 12 GB bundle sent to gateway for 0503948120.",
-    createdAt: "Today, 19:05 GMT",
-    read: false,
-  },
-];
+export const INITIAL_NOTIFICATIONS: OrderNotification[] = [];
 
 const NOTIFICATIONS_STORAGE_KEY = "rose-data-notifications";
 const NOTIFICATIONS_EVENT = "rose-data-notifications-updated";

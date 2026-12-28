@@ -15,10 +15,10 @@ import {
 import {
   getRecentOrdersServerSnapshot,
   getRecentOrdersSnapshot,
-  INITIAL_ORDERS,
   markAllOrdersSeen,
   NETWORK_META,
   type NetworkId,
+  type OrderRecord,
 } from "@/data/bundles";
 import { subscribeRecentOrders } from "@/data/bundles";
 
@@ -34,15 +34,37 @@ export default function OrdersPage() {
   const [networkFilter, setNetworkFilter] = useState<NetworkFilter>("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [apiOrders, setApiOrders] = useState<OrderRecord[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/orders")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { orders?: OrderRecord[] } | null) => {
+        if (active && Array.isArray(data?.orders)) {
+          setApiOrders(data.orders);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const allOrders = useMemo(() => {
-    const sampleList = Object.values(INITIAL_ORDERS);
-    const seen = new Set(recentOrders.map((o) => o.trackingCode));
-    return [
-      ...recentOrders,
-      ...sampleList.filter((o) => !seen.has(o.trackingCode)),
-    ];
-  }, [recentOrders]);
+    const byCode = new Map<string, OrderRecord>();
+    for (const order of apiOrders) {
+      byCode.set(order.trackingCode, order);
+    }
+    for (const order of recentOrders) {
+      if (
+        !["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(order.trackingCode)
+      ) {
+        byCode.set(order.trackingCode, order);
+      }
+    }
+    return Array.from(byCode.values());
+  }, [apiOrders, recentOrders]);
 
   useEffect(() => {
     markAllOrdersSeen(allOrders.map((o) => o.trackingCode));
@@ -272,10 +294,14 @@ export default function OrdersPage() {
           <div className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--border-soft)] bg-[var(--surface-card)] px-6 py-14 text-center">
             <ShoppingCart className="h-9 w-9 text-[var(--rose-primary)]/60" />
             <p className="mt-3 font-sans text-lg font-bold text-[var(--plum-text)]">
-              No matching orders found
+              {allOrders.length === 0
+                ? "No orders placed yet"
+                : "No matching orders found"}
             </p>
             <p className="mt-1 text-xs font-medium text-[var(--rose-muted)]">
-              Try clearing your search or place a new data bundle order.
+              {allOrders.length === 0
+                ? "Once a data bundle order is placed, it will appear here with its live tracking code."
+                : "Try clearing your search or place a new data bundle order."}
             </p>
           </div>
         )}
