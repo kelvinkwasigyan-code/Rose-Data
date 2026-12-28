@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { PwaInstallPrompt } from "./PwaInstallPrompt";
 import {
   ArrowRight,
   Bell,
@@ -50,7 +51,7 @@ export function Navbar({
   return (
     <>
       <header className="sticky top-0 z-40 w-full border-b border-[var(--border-soft)]/80 bg-white/95 dark:bg-[var(--surface-card)]/95 backdrop-blur-md transition-colors duration-200">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <a
             href="#"
             className="group flex min-w-0 items-center gap-2.5 rounded-full py-1 pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
@@ -129,6 +130,7 @@ export function Navbar({
               )}
             </button>
           </div>
+          <PwaInstallPrompt />
         </div>
       </header>
 

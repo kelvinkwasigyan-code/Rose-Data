@@ -9,6 +9,10 @@ export function SplashScreen() {
   const [phase, setPhase] = useState<"visible" | "fading" | "done">("visible");
 
   useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
     let alreadyShown = false;
     try {
       if (window.sessionStorage.getItem(SPLASH_SESSION_KEY) === "1") {
