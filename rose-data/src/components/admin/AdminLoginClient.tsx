@@ -50,7 +50,7 @@ export function AdminLoginClient({ adminBasePath }: { adminBasePath: string }) {
             className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572]"
           >
             <Image
-              src="/rose-logo.png"
+              src="/rose-admin-logo.jpg"
               alt=""
               width={44}
               height={44}

@@ -172,7 +172,7 @@ export function AdminShell({
               className="flex min-w-0 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572]"
             >
               <Image
-                src="/rose-logo.png"
+                src="/rose-admin-logo.jpg"
                 alt=""
                 width={44}
                 height={44}
@@ -285,7 +285,7 @@ export function AdminShell({
             <div className="flex items-center gap-2.5">
               <Link href={basePath} className="flex items-center gap-2 lg:hidden">
                 <Image
-                  src="/rose-logo.png"
+                  src="/rose-admin-logo.jpg"
                   alt=""
                   width={40}
                   height={40}

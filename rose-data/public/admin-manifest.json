@@ -8,9 +8,16 @@
   "theme_color": "#D64572",
   "icons": [
     {
-      "src": "/rose-logo.png",
+      "src": "/rose-admin-logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/rose-admin-logo.jpg",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/jpeg",
+      "purpose": "maskable"
     }
   ]
 }
