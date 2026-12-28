@@ -1,4 +1,4 @@
-﻿import webpush from "web-push";
+import * as webpush from "web-push";
 import { getSupabaseAdmin } from "./supabase";
 
 export type PushRole = "customer" | "admin";

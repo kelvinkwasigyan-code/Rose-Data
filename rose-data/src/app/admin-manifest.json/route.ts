@@ -1,9 +1,9 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { connection } from "next/server";
 import { getAdminBasePath } from "@/lib/admin-auth";
 
-export const dynamic = "force-dynamic";
-
-export function GET() {
+export async function GET() {
+  await connection();
   const basePath = getAdminBasePath();
 
   return NextResponse.json(
