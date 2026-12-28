@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Lock, Plus, Tag, Trash2, Unlock } from "lucide-react";
-import { NETWORK_META, type NetworkId } from "@/data/bundles";
+import { NETWORK_META } from "@/data/bundles";
 import type { AdminBundle, PromoCode } from "@/lib/admin-types";
 
 export default function AdminBundlesPage() {
@@ -17,12 +17,6 @@ export default function AdminBundlesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState("");
   const [editWholesale, setEditWholesale] = useState("");
-
-  const [bNetwork, setBNetwork] = useState<NetworkId>("MTN");
-  const [bVolume, setBVolume] = useState("");
-  const [bWholesale, setBWholesale] = useState("");
-  const [bPrice, setBPrice] = useState("");
-  const [bValidity, setBValidity] = useState("Non-Expiry");
 
   const [pCode, setPCode] = useState("");
   const [pType, setPType] = useState<"percent" | "flat">("percent");
@@ -122,30 +116,6 @@ export default function AdminBundlesPage() {
     } else {
       const err = (await res.json()) as { error?: string };
       setSyncNotice(err.error ?? "Failed to update price.");
-    }
-  };
-
-  const handleCreateBundle = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bVolume.trim() || !bPrice) return;
-    const res = await fetch("/api/admin/bundles", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        network: bNetwork,
-        volume: bVolume.trim(),
-        wholesaleCostGhs: Number(bWholesale || 0),
-        priceGhs: Number(bPrice),
-        validity: bValidity.trim() || "Non-Expiry",
-        inStock: true,
-      }),
-    });
-    if (res.ok) {
-      const json = (await res.json()) as { bundle: AdminBundle };
-      setBundles((prev) => [json.bundle, ...prev]);
-      setBVolume("");
-      setBWholesale("");
-      setBPrice("");
     }
   };
 
@@ -307,63 +277,6 @@ export default function AdminBundlesPage() {
               </span>
             </div>
           )}
-
-          <form
-            onSubmit={handleCreateBundle}
-            className="grid grid-cols-1 gap-3 rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:grid-cols-6"
-          >
-            <select
-              aria-label="Network"
-              value={bNetwork}
-              onChange={(e) => setBNetwork(e.target.value as NetworkId)}
-              className="rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold text-[#2E1A22]"
-            >
-              <option value="MTN">MTN</option>
-              <option value="Telecel">Telecel</option>
-              <option value="AT">AT</option>
-            </select>
-            <input
-              type="text"
-              required
-              placeholder="Volume (e.g. 8 GB)"
-              value={bVolume}
-              onChange={(e) => setBVolume(e.target.value)}
-              className="rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22]"
-            />
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Wholesale GHS"
-              value={bWholesale}
-              onChange={(e) => setBWholesale(e.target.value)}
-              className="rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
-            />
-            <input
-              type="number"
-              step="0.01"
-              min="1"
-              required
-              placeholder="Selling GHS"
-              value={bPrice}
-              onChange={(e) => setBPrice(e.target.value)}
-              className="rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
-            />
-            <input
-              type="text"
-              placeholder="Validity"
-              value={bValidity}
-              onChange={(e) => setBValidity(e.target.value)}
-              className="rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22]"
-            />
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-cta-gradient px-4 py-2 text-xs font-semibold text-white shadow-rose-button whitespace-nowrap"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Bundle</span>
-            </button>
-          </form>
 
           <div className="hidden overflow-x-auto rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card lg:block">
             <table className="w-full min-w-[680px] text-left text-sm">
