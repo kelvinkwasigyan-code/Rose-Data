@@ -192,11 +192,8 @@ export default function AdminOverviewPage() {
             <p className="font-sans text-lg font-bold text-[#2E1A22] tabular-slashed sm:text-2xl">
               {data ? `GHS ${data.stockWallet.balanceGhs.toFixed(2)}` : "—"}
             </p>
-            <p className="mt-1 text-xs font-medium text-[#92400E] tabular-slashed">
-              Earned Profit:{" "}
-              {data
-                ? `GHS ${data.stockWallet.earnedProfitGhs.toFixed(2)}`
-                : "—"}
+            <p className="mt-1 text-xs font-medium text-[#92400E]">
+              Available fulfillment balance
             </p>
           </div>
         </div>
@@ -244,7 +241,10 @@ export default function AdminOverviewPage() {
               {data ? `GHS ${data.kpis.netProfitGhs.toFixed(2)}` : "—"}
             </p>
             <p className="mt-1 text-xs font-medium text-[#065F46] tabular-slashed">
-              Net margin after wholesale cost
+              Earned Profit:{" "}
+              {data
+                ? `GHS ${data.stockWallet.earnedProfitGhs.toFixed(2)}`
+                : "—"}
             </p>
           </div>
         </div>
