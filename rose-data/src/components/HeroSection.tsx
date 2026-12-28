@@ -1,50 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, CheckCircle2, ShieldCheck, Wifi } from "lucide-react";
+import type { DataBundle } from "@/data/bundles";
 
-const DISPATCH_SLIDES = [
+const FALLBACK_QUOTES = [
+  "“Ordered 5 GB on my lunch break and it arrived before I even locked my phone.”",
+  "“Zero fuss with MoMo checkout — my tracking code updated in under a minute.”",
+  "“Cleanest way to top up data for my team and family without waiting.”",
+];
+
+const DEFAULT_SLIDES = [
   {
     items: [
       { network: "MTN Non-Expiry", volume: "5 GB Bundle", price: "GHS 25.00" },
       { network: "Telecel 30-Day", volume: "12 GB Bundle", price: "GHS 52.00" },
     ],
-    quote:
-      "“Ordered 5 GB on my lunch break and it arrived before I even locked my phone.”",
-  },
-  {
-    items: [
-      { network: "AT Non-Expiry", volume: "5 GB Bundle", price: "GHS 21.00" },
-      { network: "MTN Non-Expiry", volume: "10 GB Bundle", price: "GHS 46.00" },
-    ],
-    quote:
-      "“Zero fuss with MoMo checkout — my tracking code updated in under a minute.”",
-  },
-  {
-    items: [
-      { network: "Telecel 30-Day", volume: "5 GB Bundle", price: "GHS 24.00" },
-      { network: "AT Non-Expiry", volume: "15 GB Bundle", price: "GHS 56.00" },
-    ],
-    quote:
-      "“Cleanest way to top up data for my team and family without waiting.”",
+    quote: FALLBACK_QUOTES[0],
   },
 ];
 
-export function HeroSection() {
+export function HeroSection({ bundles = [] }: { bundles?: DataBundle[] }) {
   const [slideIndex, setSlideIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
+
+  const slides = useMemo(() => {
+    if (bundles.length < 2) return DEFAULT_SLIDES;
+    const featured = bundles.filter((b) => b.popular).concat(bundles);
+    const unique: DataBundle[] = [];
+    const seen = new Set<string>();
+    for (const b of featured) {
+      if (!seen.has(b.id)) {
+        seen.add(b.id);
+        unique.push(b);
+      }
+      if (unique.length >= 6) break;
+    }
+
+    const built = [];
+    for (let i = 0; i < unique.length; i += 2) {
+      const pair = unique.slice(i, i + 2);
+      if (pair.length === 0) continue;
+      built.push({
+        items: pair.map((b) => ({
+          network: `${b.network} ${b.validity}`,
+          volume: `${b.volume} Bundle`,
+          price: `GHS ${b.priceGhs.toFixed(2)}`,
+        })),
+        quote: FALLBACK_QUOTES[(i / 2) % FALLBACK_QUOTES.length],
+      });
+    }
+    return built.length > 0 ? built : DEFAULT_SLIDES;
+  }, [bundles]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
       setIsFading(true);
       window.setTimeout(() => {
-        setSlideIndex((prev) => (prev + 1) % DISPATCH_SLIDES.length);
+        setSlideIndex((prev) => (prev + 1) % slides.length);
         setIsFading(false);
       }, 220);
     }, 4500);
 
     return () => window.clearInterval(interval);
-  }, []);
+  }, [slides.length]);
 
   const handleSelectSlide = (idx: number) => {
     if (idx === slideIndex) return;
@@ -55,7 +74,7 @@ export function HeroSection() {
     }, 180);
   };
 
-  const activeSlide = DISPATCH_SLIDES[slideIndex];
+  const activeSlide = slides[slideIndex % slides.length];
   return (
     <section
       aria-labelledby="hero-heading"
@@ -179,7 +198,7 @@ export function HeroSection() {
               </div>
 
               <div className="flex items-center gap-1.5" aria-label="Dispatch highlights">
-                {DISPATCH_SLIDES.map((_, idx) => (
+                {slides.map((_, idx) => (
                   <button
                     key={idx}
                     type="button"

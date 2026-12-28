@@ -6,10 +6,16 @@ import {
   type NetworkStatusMap,
 } from "@/data/bundles";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import {
+  fetchAvailableBundles,
+  isBundleServerConfigured,
+} from "@/lib/bundle-server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 const VALID_NETWORKS: NetworkId[] = ["MTN", "Telecel", "AT"];
 const VALID_STATUSES: NetworkSpeedStatus[] = ["Fast", "Normal", "Delayed"];
+
+let memoryStatuses: NetworkStatusMap | null = null;
 
 export async function GET() {
   const supabase = getSupabaseAdmin();
@@ -28,6 +34,29 @@ export async function GET() {
         }
       }
       return NextResponse.json({ statuses: map, source: "database" });
+    }
+  }
+
+  if (memoryStatuses) {
+    return NextResponse.json({ statuses: memoryStatuses, source: "memory" });
+  }
+
+  if (isBundleServerConfigured()) {
+    const liveBundles = await fetchAvailableBundles();
+    if (liveBundles && liveBundles.length > 0) {
+      const counts: Record<NetworkId, number> = { MTN: 0, Telecel: 0, AT: 0 };
+      for (const b of liveBundles) {
+        counts[b.network] = (counts[b.network] ?? 0) + 1;
+      }
+      const derived: NetworkStatusMap = {
+        MTN: counts.MTN > 0 ? "Fast" : "Delayed",
+        Telecel: counts.Telecel > 0 ? "Fast" : "Delayed",
+        AT: counts.AT > 0 ? "Fast" : "Delayed",
+      };
+      return NextResponse.json({
+        statuses: derived,
+        source: "bundleserver",
+      });
     }
   }
 
@@ -59,9 +88,14 @@ export async function PATCH(request: Request) {
     );
   }
 
+  memoryStatuses = {
+    ...(memoryStatuses ?? DEFAULT_NETWORK_STATUSES),
+    [network]: status,
+  };
+
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    const { error } = await supabase
+    await supabase
       .from("network_statuses")
       .upsert(
         {
@@ -71,13 +105,6 @@ export async function PATCH(request: Request) {
         },
         { onConflict: "network" }
       );
-
-    if (error) {
-      return NextResponse.json(
-        { error: "Failed to update network status." },
-        { status: 500 }
-      );
-    }
   }
 
   return NextResponse.json({ ok: true, network, status });

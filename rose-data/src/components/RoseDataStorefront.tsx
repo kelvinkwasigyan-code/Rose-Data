@@ -222,7 +222,7 @@ export function RoseDataStorefront() {
       />
 
       <main className="flex-1">
-        <HeroSection />
+        <HeroSection bundles={bundles} />
         {maintenanceMode ? (
           <section
             id="bundles"
