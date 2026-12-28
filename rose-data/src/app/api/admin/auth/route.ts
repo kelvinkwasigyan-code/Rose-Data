@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import {
   ADMIN_COOKIE_NAME,
@@ -8,7 +7,9 @@ import {
   getAdminSession,
   registerAdminSession,
   SUPABASE_ACCESS_COOKIE,
+  verifyHashedOrEnvPassword,
 } from "@/lib/admin-auth";
+import { getStoreSettings } from "@/lib/admin-store";
 import { sendResendAlert } from "@/lib/resend";
 import { sendTelegramAlert } from "@/lib/telegram";
 
@@ -99,9 +100,9 @@ export async function POST(request: Request) {
     }
   }
 
-  // 2. ADMIN_PASSWORD fallback check
-  const configuredPassword = process.env.ADMIN_PASSWORD;
-  if (!configuredPassword) {
+  // 2. Stored hash or ADMIN_PASSWORD fallback check
+  const settings = await getStoreSettings();
+  if (!settings.adminPasswordHash && !process.env.ADMIN_PASSWORD) {
     return NextResponse.json(
       {
         error:
@@ -111,11 +112,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const suppliedBuf = Buffer.from(password, "utf8");
-  const expectedBuf = Buffer.from(configuredPassword, "utf8");
-  const valid =
-    suppliedBuf.length === expectedBuf.length &&
-    timingSafeEqual(suppliedBuf, expectedBuf);
+  const valid = verifyHashedOrEnvPassword(password, settings.adminPasswordHash);
 
   if (!valid) {
     const current =

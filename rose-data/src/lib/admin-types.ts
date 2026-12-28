@@ -76,6 +76,7 @@ export interface StorefrontSettings {
   alertLowStock: boolean;
   dispatchLocked: boolean;
   dispatchLockReason: string;
+  adminPasswordHash?: string;
 }
 
 export interface AuditLogEntry {

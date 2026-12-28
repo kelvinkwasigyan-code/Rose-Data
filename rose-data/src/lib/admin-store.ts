@@ -215,6 +215,8 @@ export async function getStoreSettings(): Promise<StorefrontSettings> {
         dispatchLockReason:
           (data.dispatch_lock_reason as string) ??
           DEFAULT_STORE_SETTINGS.dispatchLockReason,
+        adminPasswordHash:
+          (data.admin_password_hash as string | null) ?? undefined,
       };
     }
   }
@@ -246,6 +248,9 @@ export async function saveStoreSettings(
         alert_low_stock: next.alertLowStock,
         dispatch_locked: next.dispatchLocked,
         dispatch_lock_reason: next.dispatchLockReason,
+        ...(next.adminPasswordHash !== undefined
+          ? { admin_password_hash: next.adminPasswordHash }
+          : {}),
         updated_at: new Date().toISOString(),
       },
       { onConflict: "id" }

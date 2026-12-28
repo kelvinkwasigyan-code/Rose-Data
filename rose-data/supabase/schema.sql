@@ -63,6 +63,7 @@ create table if not exists public.store_settings (
   alert_low_stock boolean not null default true,
   dispatch_locked boolean not null default false,
   dispatch_lock_reason text not null default 'Fulfillment temporarily paused for maintenance.',
+  admin_password_hash text,
   updated_at timestamptz not null default now()
 );
 

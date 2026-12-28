@@ -1,13 +1,45 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
-import { Lock, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import type { AdminSessionRecord } from "@/lib/admin-types";
 
 const LOCK_PRESETS = [
   "Fulfillment temporarily paused for scheduled maintenance.",
   "High carrier congestion on MTN/Telecel — resuming shortly.",
   "Scheduled midnight reconciliation in progress.",
+];
+
+const SECURITY_CONTROLS = [
+  {
+    title: "Hidden Admin Route",
+    detail: "Public /admin and /admin.html return 404 via ADMIN_SECRET_PATH.",
+  },
+  {
+    title: "Signed HTTP-Only Sessions",
+    detail: "HMAC-SHA256 signed cookies with 12-hour TTL & revocation.",
+  },
+  {
+    title: "Login Brute-Force Protection",
+    detail: "Rate-limited to 5 failed attempts per 15 minutes with alerts.",
+  },
+  {
+    title: "Webhook Signature Verification",
+    detail: "Paystack (HMAC-SHA512) & Fulfillment (HMAC-SHA256) verified.",
+  },
+  {
+    title: "Password-Locked Pricing",
+    detail: "Wholesale & retail price edits require password confirmation.",
+  },
 ];
 
 export default function AdminSecurityPage() {
@@ -17,6 +49,16 @@ export default function AdminSecurityPage() {
   const [sessions, setSessions] = useState<AdminSessionRecord[]>([]);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [changingPw, setChangingPw] = useState(false);
+  const [pwFeedback, setPwFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
 
   const loadSecurity = async () => {
     const res = await fetch("/api/admin/security");
@@ -84,6 +126,55 @@ export default function AdminSecurityPage() {
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwFeedback(null);
+    if (newPassword.trim().length < 8) {
+      setPwFeedback({
+        ok: false,
+        message: "New password must be at least 8 characters.",
+      });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwFeedback({
+        ok: false,
+        message: "New password and confirmation do not match.",
+      });
+      return;
+    }
+
+    setChangingPw(true);
+    try {
+      const res = await fetch("/api/admin/security/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        setPwFeedback({
+          ok: false,
+          message: json.error ?? "Failed to update password.",
+        });
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPwFeedback({
+        ok: true,
+        message: json.message ?? "Admin password updated successfully.",
+      });
+    } finally {
+      setChangingPw(false);
+    }
+  };
+
   const revokeSession = async (sessionId: string) => {
     const res = await fetch("/api/admin/security/sessions/revoke", {
       method: "POST",
@@ -100,14 +191,14 @@ export default function AdminSecurityPage() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-widest text-[#D64572]">
-          Access &amp; Killswitches
+          Access &amp; Protection
         </p>
         <h1 className="mt-1 font-serif text-2xl font-semibold text-[#2E1A22] sm:text-3xl">
           Security Center
         </h1>
         <p className="mt-1 text-xs font-medium text-[#7A5965] sm:text-sm">
-          Manage emergency dispatch killswitches, active admin sessions, and
-          security alerts.
+          Update your admin password, manage emergency killswitches, and monitor
+          active sessions.
         </p>
       </div>
 
@@ -116,6 +207,107 @@ export default function AdminSecurityPage() {
           {feedback}
         </p>
       )}
+
+      {/* Change Admin Password */}
+      <section className="rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F3DCE3] pb-4">
+          <div className="flex items-center gap-2.5">
+            <KeyRound className="h-5 w-5 text-[#D64572]" />
+            <div>
+              <h2 className="font-sans text-base font-bold text-[#2E1A22]">
+                Change Admin Password
+              </h2>
+              <p className="text-xs font-medium text-[#7A5965]">
+                Applies immediately to Admin Console sign-in and Pricing Editor
+                unlocks.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowPasswords((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-1.5 text-xs font-semibold text-[#7A5965] hover:text-[#2E1A22]"
+          >
+            {showPasswords ? (
+              <EyeOff className="h-3.5 w-3.5" />
+            ) : (
+              <Eye className="h-3.5 w-3.5" />
+            )}
+            <span>{showPasswords ? "Hide" : "Show"}</span>
+          </button>
+        </div>
+
+        <form
+          onSubmit={handleChangePassword}
+          className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
+          <div>
+            <label className="block text-xs font-semibold text-[#2E1A22]">
+              Current Password
+            </label>
+            <input
+              type={showPasswords ? "text" : "password"}
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="Current password"
+              className="mt-1.5 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2.5 text-xs font-medium text-[#2E1A22]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#2E1A22]">
+              New Password (8+ chars)
+            </label>
+            <input
+              type={showPasswords ? "text" : "password"}
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="New password"
+              className="mt-1.5 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2.5 text-xs font-medium text-[#2E1A22]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#2E1A22]">
+              Confirm New Password
+            </label>
+            <input
+              type={showPasswords ? "text" : "password"}
+              required
+              minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirm password"
+              className="mt-1.5 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2.5 text-xs font-medium text-[#2E1A22]"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 sm:col-span-3">
+            {pwFeedback ? (
+              <p
+                className={`text-xs font-semibold ${
+                  pwFeedback.ok ? "text-[#065F46]" : "text-[#B91C1C]"
+                }`}
+              >
+                {pwFeedback.message}
+              </p>
+            ) : (
+              <span />
+            )}
+            <button
+              type="submit"
+              disabled={changingPw}
+              className="rounded-full bg-rose-cta-gradient px-5 py-2 text-xs font-semibold text-white shadow-rose-button disabled:opacity-60 whitespace-nowrap"
+            >
+              {changingPw ? "Updating..." : "Update Password"}
+            </button>
+          </div>
+        </form>
+      </section>
 
       {/* Dispatch Killswitch Card */}
       <section className="rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:p-6">
@@ -149,7 +341,9 @@ export default function AdminSecurityPage() {
                 : "border border-[#F3DCE3] bg-[#FFF7F9] text-[#2E1A22]"
             }`}
           >
-            {dispatchLocked ? "Killswitch ACTIVE (Click to Resume)" : "Enable Killswitch"}
+            {dispatchLocked
+              ? "Killswitch ACTIVE (Click to Resume)"
+              : "Enable Killswitch"}
           </button>
         </div>
 
@@ -177,7 +371,7 @@ export default function AdminSecurityPage() {
             ))}
           </div>
 
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             <label className="flex items-center gap-2 text-xs font-semibold text-[#2E1A22]">
               <input
                 type="checkbox"
@@ -185,7 +379,8 @@ export default function AdminSecurityPage() {
                 onChange={(e) => setAlertSecurity(e.target.checked)}
                 className="h-4 w-4 accent-[#D64572]"
               />
-              Send Telegram alerts on admin sign-in &amp; 429 lockouts
+              Send Telegram &amp; Email alerts on sign-in, password change &amp;
+              lockouts
             </label>
 
             <button
@@ -240,13 +435,32 @@ export default function AdminSecurityPage() {
             ))
           )}
         </div>
+      </section>
 
-        <div className="mt-4 flex items-center gap-2 border-t border-[#F3DCE3] pt-4 text-xs font-medium text-[#7A5965]">
+      {/* Active System Security Posture */}
+      <section className="rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:p-6">
+        <div className="flex items-center gap-2.5 border-b border-[#F3DCE3] pb-4">
           <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-          <span>
-            Public `/admin` and `/admin.html` return 404. Access is served only
-            via `ADMIN_SECRET_PATH`.
-          </span>
+          <h2 className="font-sans text-base font-bold text-[#2E1A22]">
+            Active Security Protections
+          </h2>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {SECURITY_CONTROLS.map((ctrl) => (
+            <div
+              key={ctrl.title}
+              className="flex items-start gap-2.5 rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] p-3.5"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+              <div>
+                <p className="text-xs font-bold text-[#2E1A22]">{ctrl.title}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#7A5965]">
+                  {ctrl.detail}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
     </div>

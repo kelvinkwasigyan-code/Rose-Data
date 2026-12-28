@@ -1,4 +1,10 @@
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import {
+  createHmac,
+  randomBytes,
+  randomUUID,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
 import { cookies } from "next/headers";
 import type { AdminSessionRecord } from "./admin-types";
 import { getSupabaseAdmin } from "./supabase";
@@ -19,6 +25,37 @@ export function getAdminSecretSlug(): string {
 
 export function getAdminBasePath(): string {
   return `/${getAdminSecretSlug()}`;
+}
+
+export function hashAdminPassword(password: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const derived = scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyHashedOrEnvPassword(
+  supplied: string,
+  storedHash?: string
+): boolean {
+  if (storedHash && storedHash.startsWith("scrypt$")) {
+    const parts = storedHash.split("$");
+    if (parts.length === 3) {
+      const derived = scryptSync(supplied, parts[1], 64);
+      const expected = Buffer.from(parts[2], "hex");
+      if (derived.length === expected.length) {
+        return timingSafeEqual(derived, expected);
+      }
+    }
+  }
+
+  const configured = process.env.ADMIN_PASSWORD;
+  if (!configured) return false;
+  const suppliedBuf = Buffer.from(supplied, "utf8");
+  const expectedBuf = Buffer.from(configured, "utf8");
+  return (
+    suppliedBuf.length === expectedBuf.length &&
+    timingSafeEqual(suppliedBuf, expectedBuf)
+  );
 }
 
 function getSigningKey(): string | null {
