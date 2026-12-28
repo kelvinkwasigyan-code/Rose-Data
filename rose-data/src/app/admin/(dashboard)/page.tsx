@@ -152,16 +152,17 @@ export default function AdminOverviewPage() {
         className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
         {/* 1. Gross Revenue (Clickable -> Paystack History) */}
+        {/* 1. Gross Revenue (Clickable -> Paystack History) */}
         <button
           type="button"
           onClick={() => setPaymentsOpen(true)}
-          className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 text-left shadow-rose-card transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#D64572] sm:rounded-3xl sm:p-5"
+          className="flex flex-col justify-between rounded-2xl border border-[#F5C2D3] bg-gradient-to-br from-[#FFF1F5] via-[#FFE4ED] to-[#FCE7F3] p-3.5 text-left shadow-rose-card transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#D64572] sm:rounded-3xl sm:p-5"
         >
           <div className="flex w-full items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#7A5965]">
               Gross Revenue
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF0F4] text-[#D64572]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/80 text-[#D64572]">
               <TrendingUp className="h-4 w-4" />
             </span>
           </div>
@@ -170,17 +171,15 @@ export default function AdminOverviewPage() {
               {data ? `GHS ${data.kpis.grossRevenueGhs.toFixed(2)}` : "—"}
             </p>
             <p className="mt-1 text-xs font-semibold text-[#D64572] tabular-slashed">
-              Net Profit:{" "}
-              {data ? `GHS ${data.kpis.netProfitGhs.toFixed(2)}` : "—"} • View
-              Paystack
+              View Paystack History →
             </p>
           </div>
         </button>
 
-        {/* 2. Bundle Server Stock Wallet */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
+        {/* 2. Stock Wallet */}
+        <div className="flex flex-col justify-between rounded-2xl border border-[#FCD34D]/80 bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7] to-[#FDE68A]/70 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#7A5965]">
+            <span className="text-xs font-semibold text-[#78350F]">
               Stock Wallet
             </span>
             <span
@@ -193,8 +192,8 @@ export default function AdminOverviewPage() {
             <p className="font-sans text-lg font-bold text-[#2E1A22] tabular-slashed sm:text-2xl">
               {data ? `GHS ${data.stockWallet.balanceGhs.toFixed(2)}` : "—"}
             </p>
-            <p className="mt-1 text-xs font-medium text-[#7A5965] tabular-slashed">
-              Provider Profit:{" "}
+            <p className="mt-1 text-xs font-medium text-[#92400E] tabular-slashed">
+              Earned Profit:{" "}
               {data
                 ? `GHS ${data.stockWallet.earnedProfitGhs.toFixed(2)}`
                 : "—"}
@@ -203,23 +202,23 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* 3. Delivered Orders + Awaiting Pill */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#F8FAFC] via-[#EFF6FF] to-[#DBEAFE]/75 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#7A5965]">
+            <span className="text-xs font-semibold text-[#1E3A8A]">
               Delivered Orders
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF0F4] text-[#D64572]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/80 text-[#2563EB]">
               <PackageCheck className="h-4 w-4" />
             </span>
           </div>
           <div className="mt-3">
             <p className="font-sans text-lg font-bold text-[#2E1A22] tabular-slashed sm:text-2xl">
               {data ? `${data.kpis.deliveredCount}` : "—"}
-              <span className="ml-1.5 text-sm font-semibold text-[#7A5965]">
+              <span className="ml-1.5 text-sm font-semibold text-[#64748B]">
                 / {data ? data.kpis.totalOrders : "—"}
               </span>
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-[#7A5965] tabular-slashed">
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-[#475569] tabular-slashed">
               <span>{data ? data.kpis.processingCount : 0} processing</span>
               {data && data.kpis.awaitingCount > 0 && (
                 <span className="rounded-full bg-[#FEE2E2] px-2 py-0.5 text-xs font-bold text-[#B91C1C]">
@@ -230,24 +229,22 @@ export default function AdminOverviewPage() {
           </div>
         </div>
 
-        {/* 4. Storefront Profit & Data Volume */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
+        {/* 4. Storefront Profit */}
+        <div className="flex flex-col justify-between rounded-2xl border border-[#6EE7B7] bg-gradient-to-br from-[#ECFDF5] via-[#D1FAE5]/85 to-[#A7F3D0]/65 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#7A5965]">
-              Storefront Volume
+            <span className="text-xs font-semibold text-[#065F46]">
+              Storefront Profit
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF0F4] text-[#D64572]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/80 text-[#059669]">
               <Wallet className="h-4 w-4" />
             </span>
           </div>
           <div className="mt-3">
-            <p className="font-sans text-lg font-bold text-[#2E1A22] tabular-slashed sm:text-2xl">
-              {data ? `${data.kpis.gbSoldTimeframe.toFixed(1)} GB` : "—"}
+            <p className="font-sans text-lg font-bold text-[#064E3B] tabular-slashed sm:text-2xl">
+              {data ? `GHS ${data.kpis.netProfitGhs.toFixed(2)}` : "—"}
             </p>
-            <p className="mt-1 text-xs font-medium text-[#7A5965] tabular-slashed">
-              MTN {data?.kpis.gbByNetwork.MTN ?? 0} • Telecel{" "}
-              {data?.kpis.gbByNetwork.Telecel ?? 0} • AT{" "}
-              {data?.kpis.gbByNetwork.AT ?? 0} GB
+            <p className="mt-1 text-xs font-medium text-[#065F46] tabular-slashed">
+              Net margin after wholesale cost
             </p>
           </div>
         </div>
