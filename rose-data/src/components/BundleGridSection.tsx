@@ -86,61 +86,46 @@ export function BundleGridSection({
         </div>
       </div>
 
-      {/* Live Carrier Status & Delivery Window Bar */}
-      <div className="mt-5 flex flex-col gap-2.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <Activity className="h-3.5 w-3.5 shrink-0 text-[var(--rose-primary)]" />
-            <span className="whitespace-nowrap text-xs font-semibold text-[var(--plum-text)]">
-              Live Delivery
-            </span>
-            <span className="hidden whitespace-nowrap text-xs font-medium text-[var(--rose-muted)] md:inline">
-              • Typical arrival 1–5 mins
-            </span>
-          </div>
+      {/* Bundle Server-style Live Delivery Status Banner for Active Network */}
+      {(() => {
+        const activeStatus = networkStatuses[activeNetwork];
+        const statusMeta = NETWORK_STATUS_META[activeStatus];
+        const deliveryCopy =
+          activeStatus === "Fast"
+            ? "Instant Delivery: Arrives in under 10 mins"
+            : activeStatus === "Normal"
+              ? "Standard Delivery: Arrives in 10–20 mins"
+              : "Carrier Delay: Arrives in 20–45 mins";
 
-          <a
-            href="#tracker"
-            className="whitespace-nowrap text-xs font-semibold text-[var(--rose-primary)] hover:underline sm:hidden"
-          >
-            Track Order →
-          </a>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0 sm:items-center sm:gap-2.5">
-          {(["MTN", "Telecel", "AT"] as NetworkId[]).map((net) => {
-            const status = networkStatuses[net];
-            const statusMeta = NETWORK_STATUS_META[status];
-            const isSelected = activeNetwork === net;
-
-            return (
-              <button
-                key={net}
-                type="button"
-                onClick={() => setActiveNetwork(net)}
-                className={`flex min-w-0 flex-col items-start gap-1 rounded-xl border px-2.5 py-2 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-1.5 ${
-                  isSelected
-                    ? "border-[var(--rose-primary)]/50 bg-[var(--surface-card)] shadow-rose-card"
-                    : "border-[var(--border-soft)] bg-[var(--surface-card)]/65 hover:bg-[var(--surface-card)]"
-                }`}
+        return (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] px-4 py-3 shadow-rose-card">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${statusMeta.pillClass}`}
               >
-                <span className="text-xs font-bold text-[var(--plum-text)]">
-                  {net}
-                </span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-none whitespace-nowrap ${statusMeta.pillClass}`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusMeta.dotClass}`}
-                  />
-                  <span>{statusMeta.label}</span>
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${statusMeta.dotClass}`}
+                />
+                <span>
+                  {activeNetwork} • {statusMeta.label}
                 </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+              </span>
+              <p className="text-xs font-semibold text-[var(--plum-text)] sm:text-sm">
+                {deliveryCopy}
+              </p>
+            </div>
+
+            <a
+              href="#tracker"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--rose-primary)] hover:underline whitespace-nowrap"
+            >
+              <Activity className="h-3.5 w-3.5" />
+              <span>Track Live Order →</span>
+            </a>
+          </div>
+        );
+      })()}
 
       {/* Responsive bundle grid (2 per row on mobile, 3 on desktop) */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
