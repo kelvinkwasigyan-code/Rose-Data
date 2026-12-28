@@ -8,7 +8,6 @@ import {
   Menu,
   Moon,
   Search,
-  Settings2,
   ShoppingBag,
   ShoppingCart,
   Sun,
@@ -214,18 +213,6 @@ export function Navbar({
                       {orderCount}
                     </span>
                   )}
-                </Link>
-
-                <Link
-                  href="/admin"
-                  onClick={onCloseMenu}
-                  className="flex items-center justify-between rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-card)] px-4 py-3 text-sm font-semibold text-[var(--plum-text)] shadow-rose-card transition-colors hover:bg-[var(--surface-tint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] whitespace-nowrap"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Settings2 className="h-4 w-4 shrink-0 text-[var(--rose-primary)]" />
-                    <span>Admin Network Status</span>
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[var(--rose-muted)]" />
                 </Link>
               </div>
             </div>

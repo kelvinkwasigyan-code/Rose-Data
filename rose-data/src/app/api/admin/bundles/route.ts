@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/admin-auth";
+import { getAdminSession, isPricingUnlocked } from "@/lib/admin-auth";
 import {
   deleteAdminBundle,
   getAdminBundles,
@@ -22,6 +22,12 @@ export async function POST(request: Request) {
   const session = await getAdminSession();
   if (!session.authenticated) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+  if (!(await isPricingUnlocked())) {
+    return NextResponse.json(
+      { error: "Pricing editor is locked. Confirm admin password to edit." },
+      { status: 423 }
+    );
   }
 
   const body = (await request.json().catch(() => ({}))) as Partial<AdminBundle>;
@@ -65,6 +71,12 @@ export async function PATCH(request: Request) {
   const session = await getAdminSession();
   if (!session.authenticated) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+  if (!(await isPricingUnlocked())) {
+    return NextResponse.json(
+      { error: "Pricing editor is locked. Confirm admin password to edit." },
+      { status: 423 }
+    );
   }
 
   const body = (await request.json().catch(() => ({}))) as Partial<AdminBundle> & {

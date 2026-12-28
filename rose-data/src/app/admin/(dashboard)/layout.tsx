@@ -2,15 +2,20 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { getAdminSession } from "@/lib/admin-auth";
+import { getAdminBasePath, getAdminSession } from "@/lib/admin-auth";
 
 async function AdminAuthGate({ children }: { children: React.ReactNode }) {
   await connection();
+  const basePath = getAdminBasePath();
   const session = await getAdminSession();
   if (!session.authenticated) {
-    redirect("/admin/login");
+    redirect(`${basePath}/login`);
   }
-  return <AdminShell actorEmail={session.actorEmail}>{children}</AdminShell>;
+  return (
+    <AdminShell actorEmail={session.actorEmail} basePath={basePath}>
+      {children}
+    </AdminShell>
+  );
 }
 
 export default function AdminDashboardLayout({

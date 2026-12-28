@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, RefreshCw, Tag, Trash2 } from "lucide-react";
+import { Lock, Plus, RefreshCw, Tag, Trash2, Unlock } from "lucide-react";
 import { NETWORK_META, type NetworkId } from "@/data/bundles";
 import type { AdminBundle, PromoCode } from "@/lib/admin-types";
 
@@ -11,6 +11,13 @@ export default function AdminBundlesPage() {
   const [promos, setPromos] = useState<PromoCode[]>([]);
   const [syncingCosts, setSyncingCosts] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [pricingUnlocked, setPricingUnlocked] = useState(false);
+  const [unlockPassword, setUnlockPassword] = useState("");
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [unlocking, setUnlocking] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editPrice, setEditPrice] = useState("");
+  const [editWholesale, setEditWholesale] = useState("");
 
   const [bNetwork, setBNetwork] = useState<NetworkId>("MTN");
   const [bVolume, setBVolume] = useState("");
@@ -29,15 +36,18 @@ export default function AdminBundlesPage() {
     Promise.all([
       fetch("/api/admin/bundles").then((r) => (r.ok ? r.json() : null)),
       fetch("/api/admin/promos").then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/admin/pricing/unlock").then((r) => (r.ok ? r.json() : null)),
     ])
       .then(
-        ([bJson, pJson]: [
+        ([bJson, pJson, uJson]: [
           { bundles?: AdminBundle[] } | null,
           { promos?: PromoCode[] } | null,
+          { unlocked?: boolean } | null,
         ]) => {
           if (!active) return;
           if (bJson?.bundles) setBundles(bJson.bundles);
           if (pJson?.promos) setPromos(pJson.promos);
+          if (uJson?.unlocked) setPricingUnlocked(true);
         }
       )
       .catch(() => {});
@@ -45,6 +55,67 @@ export default function AdminBundlesPage() {
       active = false;
     };
   }, []);
+
+  const handleUnlockPricing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setUnlockError(null);
+    setUnlocking(true);
+    try {
+      const res = await fetch("/api/admin/pricing/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: unlockPassword }),
+      });
+      const json = (await res.json()) as { unlocked?: boolean; error?: string };
+      if (!res.ok || !json.unlocked) {
+        setUnlockError(json.error ?? "Incorrect admin password.");
+        return;
+      }
+      setPricingUnlocked(true);
+      setUnlockPassword("");
+      setSyncNotice("Pricing editor unlocked for 15 minutes.");
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  const handleSaveInlinePrice = async (bundle: AdminBundle) => {
+    const nextPrice = Number(editPrice);
+    const nextWholesale = Number(editWholesale);
+    if (!Number.isFinite(nextPrice) || nextPrice <= 0) return;
+
+    const res = await fetch("/api/admin/bundles", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: bundle.id,
+        priceGhs: nextPrice,
+        wholesaleCostGhs: Number.isFinite(nextWholesale)
+          ? nextWholesale
+          : bundle.wholesaleCostGhs,
+      }),
+    });
+    if (res.ok) {
+      setBundles((prev) =>
+        prev.map((b) =>
+          b.id === bundle.id
+            ? {
+                ...b,
+                priceGhs: nextPrice,
+                wholesaleCostGhs: Number.isFinite(nextWholesale)
+                  ? nextWholesale
+                  : b.wholesaleCostGhs,
+              }
+            : b
+        )
+      );
+      setEditingId(null);
+      setSyncNotice(`Updated ${bundle.network} ${bundle.volume} pricing.`);
+    } else {
+      const err = (await res.json()) as { error?: string };
+      setSyncNotice(err.error ?? "Failed to update price.");
+    }
+  };
 
   const handleCreateBundle = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -216,6 +287,58 @@ export default function AdminBundlesPage() {
 
       {activeTab === "bundles" ? (
         <>
+          {!pricingUnlocked ? (
+            <form
+              onSubmit={handleUnlockPricing}
+              className="flex flex-col justify-between gap-3 rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:flex-row sm:items-center"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FFF0F4] text-[#D64572]">
+                  <Lock className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-[#2E1A22]">
+                    Pricing Editor Locked
+                  </p>
+                  <p className="text-xs font-medium text-[#7A5965]">
+                    Confirm your admin password to edit Storefront prices,
+                    wholesale costs, or add bundles.
+                  </p>
+                  {unlockError && (
+                    <p className="mt-1 text-xs font-semibold text-[#B91C1C]">
+                      {unlockError}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="password"
+                  required
+                  value={unlockPassword}
+                  onChange={(e) => setUnlockPassword(e.target.value)}
+                  placeholder="Admin password"
+                  className="rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2 text-xs font-medium text-[#2E1A22]"
+                />
+                <button
+                  type="submit"
+                  disabled={unlocking}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-rose-cta-gradient px-4 py-2 text-xs font-semibold text-white shadow-rose-button whitespace-nowrap"
+                >
+                  <Unlock className="h-3.5 w-3.5" />
+                  <span>{unlocking ? "Unlocking..." : "Unlock Pricing"}</span>
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex items-center justify-between rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-xs font-semibold text-[#065F46]">
+              <span className="inline-flex items-center gap-1.5">
+                <Unlock className="h-3.5 w-3.5" />
+                Pricing Editor Unlocked (15 min session)
+              </span>
+            </div>
+          )}
+
           <form
             onSubmit={handleCreateBundle}
             className="grid grid-cols-1 gap-3 rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:grid-cols-6"
@@ -306,10 +429,55 @@ export default function AdminBundlesPage() {
                         {b.volume} ({b.validity})
                       </td>
                       <td className="py-3 pr-4 text-xs font-medium text-[#7A5965] tabular-slashed">
-                        GHS {b.wholesaleCostGhs.toFixed(2)}
+                        {editingId === b.id ? (
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={editWholesale}
+                            onChange={(e) => setEditWholesale(e.target.value)}
+                            className="w-20 rounded-lg border border-[#F3DCE3] bg-[#FFF7F9] px-2 py-1 text-xs font-semibold text-[#2E1A22]"
+                          />
+                        ) : (
+                          `GHS ${b.wholesaleCostGhs.toFixed(2)}`
+                        )}
                       </td>
                       <td className="py-3 pr-4 text-xs font-bold text-[#2E1A22] tabular-slashed">
-                        GHS {b.priceGhs.toFixed(2)}
+                        {editingId === b.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              step="0.01"
+                              value={editPrice}
+                              onChange={(e) => setEditPrice(e.target.value)}
+                              className="w-20 rounded-lg border border-[#F3DCE3] bg-[#FFF7F9] px-2 py-1 text-xs font-bold text-[#2E1A22]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void handleSaveInlinePrice(b)}
+                              className="rounded-full bg-rose-cta-gradient px-2.5 py-1 text-[11px] font-semibold text-white whitespace-nowrap"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!pricingUnlocked}
+                            onClick={() => {
+                              setEditingId(b.id);
+                              setEditPrice(String(b.priceGhs));
+                              setEditWholesale(String(b.wholesaleCostGhs));
+                            }}
+                            title={
+                              pricingUnlocked
+                                ? "Click to edit price"
+                                : "Unlock pricing to edit"
+                            }
+                            className="hover:text-[#D64572] disabled:cursor-not-allowed"
+                          >
+                            GHS {b.priceGhs.toFixed(2)}
+                          </button>
+                        )}
                       </td>
                       <td className="py-3 pr-4 text-xs font-semibold text-[#059669] tabular-slashed">
                         +GHS {marginGhs.toFixed(2)} ({marginPct.toFixed(0)}%)

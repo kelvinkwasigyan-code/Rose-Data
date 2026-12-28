@@ -61,6 +61,8 @@ create table if not exists public.store_settings (
   alert_failed boolean not null default true,
   alert_security boolean not null default true,
   alert_low_stock boolean not null default true,
+  dispatch_locked boolean not null default false,
+  dispatch_lock_reason text not null default 'Fulfillment temporarily paused for maintenance.',
   updated_at timestamptz not null default now()
 );
 
@@ -70,6 +72,28 @@ create table if not exists public.admin_audit_logs (
   action text not null,
   target text not null,
   details text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.webhook_logs (
+  id uuid primary key default gen_random_uuid(),
+  source text not null check (source in ('paystack', 'bundle-server')),
+  event text not null,
+  reference text not null,
+  tracking_code text,
+  status text not null,
+  outcome text not null,
+  payload_summary text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.admin_sessions (
+  id text primary key,
+  actor_email text not null,
+  ip_address text not null default 'local',
+  user_agent text not null default 'Browser',
+  revoked boolean not null default false,
+  expires_at timestamptz not null,
   created_at timestamptz not null default now()
 );
 

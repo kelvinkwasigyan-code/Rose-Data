@@ -72,14 +72,6 @@ export function Footer() {
                   All Placed Orders
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/admin"
-                  className="transition-colors hover:text-[var(--plum-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
-                >
-                  Admin Status
-                </Link>
-              </li>
             </ul>
           </div>
 

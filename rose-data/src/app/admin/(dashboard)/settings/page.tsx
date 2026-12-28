@@ -82,6 +82,25 @@ export default function AdminSettingsPage() {
     }
   };
 
+  const handleSendTestEmail = async () => {
+    setTestingAlert(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/admin/email/test", { method: "POST" });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      setTestResult({
+        ok: Boolean(res.ok && json.ok),
+        message: json.message ?? json.error ?? "Email test completed.",
+      });
+    } finally {
+      setTestingAlert(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -269,6 +288,15 @@ export default function AdminSettingsPage() {
               <span>
                 {testingAlert ? "Sending..." : "Send Test Telegram Alert"}
               </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={testingAlert}
+              onClick={() => void handleSendTestEmail()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#F3DCE3] bg-white px-4 py-2.5 text-xs font-semibold text-[#2E1A22] hover:bg-[#FFF7F9] disabled:opacity-60 whitespace-nowrap sm:text-sm"
+            >
+              <span>Test Email Alert</span>
             </button>
           </div>
 

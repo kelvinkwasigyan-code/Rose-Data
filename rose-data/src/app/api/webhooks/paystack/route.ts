@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NetworkId } from "@/data/bundles";
+import { recordWebhookLog } from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
@@ -70,6 +71,15 @@ export async function POST(request: Request) {
     }
 
     if (trackingCode) {
+      void recordWebhookLog({
+        source: "paystack",
+        event: "charge.success",
+        reference: reference ?? trackingCode,
+        trackingCode,
+        status: "verified",
+        outcome: "Marked paid & dispatched to Bundle Server",
+        payloadSummary: `${payload.data?.metadata?.network ?? ""} • ${payload.data?.metadata?.recipient_phone ?? ""}`,
+      });
       void sendTelegramAlert("new_paid", "New Paid Order", [
         `Code: ${trackingCode}`,
         `Network: ${payload.data?.metadata?.network ?? "Unknown"}`,

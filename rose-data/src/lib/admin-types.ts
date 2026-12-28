@@ -1,6 +1,7 @@
 import type { NetworkId, NetworkStatusMap } from "@/data/bundles";
 
 export type SupplierId = "Bundle Server";
+export type AdminTimeframe = "all" | "today" | "7d" | "30d";
 
 export type AdminOrderStatus =
   | "pending"
@@ -73,6 +74,8 @@ export interface StorefrontSettings {
   alertFailed: boolean;
   alertSecurity: boolean;
   alertLowStock: boolean;
+  dispatchLocked: boolean;
+  dispatchLockReason: string;
 }
 
 export interface AuditLogEntry {
@@ -82,6 +85,29 @@ export interface AuditLogEntry {
   target: string;
   details: string;
   createdAt: string;
+}
+
+export interface WebhookLogEntry {
+  id: string;
+  source: "paystack" | "bundle-server";
+  event: string;
+  reference: string;
+  trackingCode?: string;
+  status: string;
+  outcome: string;
+  payloadSummary?: string;
+  createdAt: string;
+}
+
+export interface AdminSessionRecord {
+  id: string;
+  actorEmail: string;
+  ipAddress: string;
+  userAgent: string;
+  revoked: boolean;
+  expiresAt: string;
+  createdAt: string;
+  current?: boolean;
 }
 
 export function getWalletHealthStatus(
@@ -299,7 +325,46 @@ export const DEFAULT_STORE_SETTINGS: StorefrontSettings = {
   alertFailed: true,
   alertSecurity: true,
   alertLowStock: true,
+  dispatchLocked: false,
+  dispatchLockReason:
+    "Fulfillment temporarily paused for maintenance. Pending orders will resume shortly.",
 };
+
+export const MOCK_WEBHOOK_LOGS: WebhookLogEntry[] = [
+  {
+    id: "wh-1",
+    source: "paystack",
+    event: "charge.success",
+    reference: "RD-1049-PS8812",
+    trackingCode: "RD-1049",
+    status: "verified",
+    outcome: "Dispatched to Bundle Server",
+    payloadSummary: "GHS 25.00 • 0248192045 • MTN 5 GB",
+    createdAt: new Date(Date.now() - 1000 * 60 * 14).toISOString(),
+  },
+  {
+    id: "wh-2",
+    source: "bundle-server",
+    event: "order.delivered",
+    reference: "bs-1049-API",
+    trackingCode: "RD-1049",
+    status: "delivered",
+    outcome: "Order marked delivered & customer updated",
+    payloadSummary: "MTN 5 GB credited in 48s",
+    createdAt: new Date(Date.now() - 1000 * 60 * 13).toISOString(),
+  },
+  {
+    id: "wh-3",
+    source: "bundle-server",
+    event: "order.failed",
+    reference: "bs-2103-API",
+    trackingCode: "RD-2103",
+    status: "failed",
+    outcome: "Telegram alert sent to admin",
+    payloadSummary: "AT gateway timeout on 0274419082",
+    createdAt: new Date(Date.now() - 1000 * 60 * 6).toISOString(),
+  },
+];
 
 export const MOCK_AUDIT_LOGS: AuditLogEntry[] = [
   {
@@ -321,18 +386,41 @@ export const MOCK_AUDIT_LOGS: AuditLogEntry[] = [
 ];
 
 export interface AdminOverviewPayload {
+  timeframe: AdminTimeframe;
   kpis: {
+    grossRevenueGhs: number;
     todaysRevenueGhs: number;
     netProfitGhs: number;
     totalOrders: number;
-    successRatePercent: number;
+    deliveredCount: number;
+    processingCount: number;
+    awaitingCount: number;
     failedOrPendingCount: number;
+    ordersTodayTotal: number;
+    ordersTodayDelivered: number;
+    ordersTodayProcessing: number;
+    gbSoldToday: number;
+    gbSoldTimeframe: number;
+    gbByNetwork: Record<"MTN" | "Telecel" | "AT", number>;
   };
   stockWallet: BundleServerWalletSummary;
   health: {
     paystackWebhook: "Healthy" | "Configured" | "Missing Key";
     supabaseDb: "Connected" | "Mock Fallback";
+    bundleServer: "Configured" | "Preview Mode";
     networkStatuses: NetworkStatusMap;
+    dispatchLocked: boolean;
+  };
+  activeAnnouncement: {
+    id: string;
+    title: string;
+    message: string;
+    priority: string;
+  } | null;
+  badges: {
+    totalOrders: number;
+    awaitingCount: number;
+    webhooksCount: number;
   };
   auditLogs: AuditLogEntry[];
 }

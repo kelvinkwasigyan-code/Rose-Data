@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { recordWebhookLog } from "@/lib/admin-store";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
 
@@ -74,6 +75,15 @@ export async function POST(request: Request) {
     }
 
     if (nextStatus) {
+      void recordWebhookLog({
+        source: "bundle-server",
+        event: event || `order.${nextStatus}`,
+        reference: providerRef ?? trackingCode,
+        trackingCode,
+        status: nextStatus,
+        outcome: deliveryText,
+        payloadSummary: `Tracking ${trackingCode} -> ${nextStatus}`,
+      });
       await supabase
         .from("orders")
         .update({

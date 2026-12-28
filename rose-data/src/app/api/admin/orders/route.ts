@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import {
+  clearFailedOrdersRecord,
+  deleteAdminOrderRecord,
   getAdminOrdersList,
   recordAuditLog,
   updateAdminOrderRecord,
@@ -186,13 +188,37 @@ export async function POST(request: Request) {
   }
 
   if (body.action === "update_status" && body.status) {
+    if (body.status === "refunded") {
+      if (target.status === "refunded") {
+        return NextResponse.json(
+          { error: "Order has already been refunded." },
+          { status: 409 }
+        );
+      }
+      const refToCheck = target.providerReference || target.trackingCode;
+      const upstream = await checkBundleServerOrderStatus(refToCheck);
+      if (upstream.ok && upstream.status === "delivered") {
+        await updateAdminOrderRecord(trackingCode, {
+          status: "delivered",
+          providerReference: upstream.providerReference ?? target.providerReference,
+        });
+        return NextResponse.json(
+          {
+            error:
+              "Upstream Bundle Server confirmed this order was delivered — refund blocked.",
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     await updateAdminOrderRecord(trackingCode, {
       status: body.status,
       adminNote: body.adminNote,
     });
     await recordAuditLog(
       session.actorEmail,
-      "order_status_update",
+      body.status === "refunded" ? "order_refund" : "order_status_update",
       trackingCode,
       `Marked ${body.status}${body.adminNote ? ` (${body.adminNote})` : ""}`
     );
@@ -200,4 +226,42 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ error: "Unsupported action." }, { status: 400 });
+}
+
+export async function DELETE(request: Request) {
+  const session = await getAdminSession();
+  if (!session.authenticated) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const clearFailed = searchParams.get("clearFailed") === "1";
+  const trackingCode = searchParams.get("trackingCode")?.trim().toUpperCase();
+
+  if (clearFailed) {
+    const removed = await clearFailedOrdersRecord();
+    await recordAuditLog(
+      session.actorEmail,
+      "orders_clear_failed",
+      "Failed Orders",
+      `Cleared ${removed} failed order(s)`
+    );
+    return NextResponse.json({ ok: true, removed });
+  }
+
+  if (!trackingCode) {
+    return NextResponse.json(
+      { error: "trackingCode or clearFailed=1 is required." },
+      { status: 400 }
+    );
+  }
+
+  await deleteAdminOrderRecord(trackingCode);
+  await recordAuditLog(
+    session.actorEmail,
+    "order_delete",
+    trackingCode,
+    `Deleted order ${trackingCode}`
+  );
+  return NextResponse.json({ ok: true });
 }

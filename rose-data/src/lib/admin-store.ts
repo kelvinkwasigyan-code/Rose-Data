@@ -5,6 +5,7 @@ import {
   MOCK_ADMIN_ORDERS,
   MOCK_AUDIT_LOGS,
   MOCK_PROMO_CODES,
+  MOCK_WEBHOOK_LOGS,
   type AdminBundle,
   type AdminOrder,
   type AdminOrderStatus,
@@ -12,6 +13,7 @@ import {
   type BundleServerWalletSummary,
   type PromoCode,
   type StorefrontSettings,
+  type WebhookLogEntry,
 } from "./admin-types";
 import {
   fetchAvailableBundles,
@@ -26,6 +28,7 @@ let memoryBundles: AdminBundle[] = [...MOCK_ADMIN_BUNDLES];
 let memoryPromos: PromoCode[] = [...MOCK_PROMO_CODES];
 let memorySettings: StorefrontSettings = { ...DEFAULT_STORE_SETTINGS };
 let memoryAuditLogs: AuditLogEntry[] = [...MOCK_AUDIT_LOGS];
+let memoryWebhookLogs: WebhookLogEntry[] = [...MOCK_WEBHOOK_LOGS];
 
 export async function recordAuditLog(
   actorEmail: string,
@@ -76,6 +79,75 @@ export async function getAuditLogs(): Promise<AuditLogEntry[]> {
     }
   }
   return memoryAuditLogs;
+}
+
+export async function clearAuditLogs(): Promise<void> {
+  memoryAuditLogs = [];
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase
+      .from("admin_audit_logs")
+      .delete()
+      .neq("id", "00000000-0000-0000-0000-000000000000");
+  }
+}
+
+export async function recordWebhookLog(entry: {
+  source: "paystack" | "bundle-server";
+  event: string;
+  reference: string;
+  trackingCode?: string;
+  status: string;
+  outcome: string;
+  payloadSummary?: string;
+}): Promise<void> {
+  const item: WebhookLogEntry = {
+    id: `wh-${Date.now()}`,
+    ...entry,
+    createdAt: new Date().toISOString(),
+  };
+  memoryWebhookLogs = [item, ...memoryWebhookLogs].slice(0, 60);
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("webhook_logs").insert({
+      source: item.source,
+      event: item.event,
+      reference: item.reference,
+      tracking_code: item.trackingCode || null,
+      status: item.status,
+      outcome: item.outcome,
+      payload_summary: item.payloadSummary || null,
+    });
+  }
+}
+
+export async function getWebhookLogs(): Promise<WebhookLogEntry[]> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("webhook_logs")
+      .select(
+        "id, source, event, reference, tracking_code, status, outcome, payload_summary, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(60);
+
+    if (!error && data && data.length > 0) {
+      return data.map((row) => ({
+        id: row.id as string,
+        source: row.source === "bundle-server" ? "bundle-server" : "paystack",
+        event: row.event as string,
+        reference: row.reference as string,
+        trackingCode: (row.tracking_code as string) ?? undefined,
+        status: row.status as string,
+        outcome: row.outcome as string,
+        payloadSummary: (row.payload_summary as string) ?? undefined,
+        createdAt: row.created_at as string,
+      }));
+    }
+  }
+  return memoryWebhookLogs;
 }
 
 export async function getBundleServerStockSummary(): Promise<BundleServerWalletSummary> {
@@ -142,6 +214,10 @@ export async function getStoreSettings(): Promise<StorefrontSettings> {
         alertFailed: Boolean(data.alert_failed),
         alertSecurity: Boolean(data.alert_security),
         alertLowStock: Boolean(data.alert_low_stock),
+        dispatchLocked: Boolean(data.dispatch_locked),
+        dispatchLockReason:
+          (data.dispatch_lock_reason as string) ??
+          DEFAULT_STORE_SETTINGS.dispatchLockReason,
       };
     }
   }
@@ -171,6 +247,8 @@ export async function saveStoreSettings(
         alert_failed: next.alertFailed,
         alert_security: next.alertSecurity,
         alert_low_stock: next.alertLowStock,
+        dispatch_locked: next.dispatchLocked,
+        dispatch_lock_reason: next.dispatchLockReason,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "id" }
@@ -453,4 +531,59 @@ export async function updateAdminOrderRecord(
       })
       .eq("tracking_code", trackingCode);
   }
+}
+
+export async function createManualOrderRecord(
+  order: AdminOrder
+): Promise<void> {
+  memoryOrders = [order, ...memoryOrders];
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("orders").insert({
+      tracking_code: order.trackingCode,
+      network: order.network,
+      bundle_id: order.bundleId,
+      bundle_volume: order.bundleVolume,
+      wholesale_cost_ghs: order.wholesaleCostGhs,
+      price_ghs: order.priceGhs,
+      recipient_phone: order.phoneNumber,
+      recipient_name: order.recipientName || null,
+      gift_note: order.giftNote || null,
+      payment_method: order.paymentMethod,
+      payment_reference: order.paystackReference,
+      provider_reference: order.providerReference || null,
+      supplier: order.supplier,
+      admin_note: order.adminNote || null,
+      status: order.status,
+      estimated_delivery: "Manual admin dispatch",
+    });
+  }
+}
+
+export async function deleteAdminOrderRecord(
+  trackingCode: string
+): Promise<void> {
+  memoryOrders = memoryOrders.filter((o) => o.trackingCode !== trackingCode);
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    await supabase.from("orders").delete().eq("tracking_code", trackingCode);
+  }
+}
+
+export async function clearFailedOrdersRecord(): Promise<number> {
+  const before = memoryOrders.length;
+  memoryOrders = memoryOrders.filter((o) => o.status !== "failed");
+  const removed = Math.max(0, before - memoryOrders.length);
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data } = await supabase
+      .from("orders")
+      .delete()
+      .eq("status", "failed")
+      .select("tracking_code");
+    if (data) return data.length;
+  }
+  return removed;
 }

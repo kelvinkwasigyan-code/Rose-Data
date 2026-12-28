@@ -3,8 +3,10 @@ import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import {
   ADMIN_COOKIE_NAME,
+  ADMIN_PRICING_UNLOCK_COOKIE,
   createAdminSessionToken,
   getAdminSession,
+  registerAdminSession,
   SUPABASE_ACCESS_COOKIE,
 } from "@/lib/admin-auth";
 import { sendTelegramAlert } from "@/lib/telegram";
@@ -127,20 +129,28 @@ export async function POST(request: Request) {
 
   failedAttempts.delete(ip);
   const actorEmail = email || "admin@rosedata.gh";
-  const token = createAdminSessionToken(actorEmail);
-  if (!token) {
+  const created = createAdminSessionToken(actorEmail);
+  if (!created) {
     return NextResponse.json(
       { error: "Unable to create admin session." },
       { status: 500 }
     );
   }
 
+  await registerAdminSession({
+    id: created.sessionId,
+    actorEmail,
+    ipAddress: ip,
+    userAgent: request.headers.get("user-agent") || "Browser",
+    expiresAt: created.expiresAt,
+  });
+
   const response = NextResponse.json({ authenticated: true, actorEmail });
   void sendTelegramAlert("security", "Admin Signed In", [
     `Actor: ${actorEmail}`,
     `IP: ${ip}`,
   ]);
-  response.cookies.set(ADMIN_COOKIE_NAME, token, {
+  response.cookies.set(ADMIN_COOKIE_NAME, created.token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -155,5 +165,6 @@ export async function DELETE() {
   const response = NextResponse.json({ authenticated: false });
   response.cookies.delete(ADMIN_COOKIE_NAME);
   response.cookies.delete(SUPABASE_ACCESS_COOKIE);
+  response.cookies.delete(ADMIN_PRICING_UNLOCK_COOKIE);
   return response;
 }

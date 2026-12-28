@@ -1,0 +1,16 @@
+﻿{
+  "name": "Rose Data Operations",
+  "short_name": "Rose Ops",
+  "description": "Rose Data Admin & Fulfillment Operations Console",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF7F9",
+  "theme_color": "#D64572",
+  "icons": [
+    {
+      "src": "/opengraph-image",
+      "sizes": "1200x630",
+      "type": "image/png"
+    }
+  ]
+}

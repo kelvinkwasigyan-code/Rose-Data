@@ -11,6 +11,7 @@ import {
   fetchAvailableBundles,
   isBundleServerConfigured,
 } from "@/lib/bundle-server";
+import { getStoreSettings } from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
@@ -61,6 +62,20 @@ async function findBundle(bundleId: string): Promise<DataBundle | null> {
 }
 
 export async function POST(request: Request) {
+  const settings = await getStoreSettings();
+  if (settings.maintenanceMode) {
+    return NextResponse.json(
+      { error: settings.maintenanceMessage },
+      { status: 503 }
+    );
+  }
+  if (settings.dispatchLocked) {
+    return NextResponse.json(
+      { error: settings.dispatchLockReason },
+      { status: 503 }
+    );
+  }
+
   let body: CheckoutRequestBody;
   try {
     body = (await request.json()) as CheckoutRequestBody;
