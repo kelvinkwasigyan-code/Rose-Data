@@ -12,7 +12,6 @@ import {
   Megaphone,
   Menu,
   Package,
-  Plus,
   Radio,
   Settings,
   ShoppingBag,
@@ -22,7 +21,6 @@ import {
   AdminAnnouncementModal,
   AdminProfileModal,
   type AdminProfileState,
-  ManualDispatchModal,
 } from "./AdminModals";
 
 interface NavBadges {
@@ -50,7 +48,6 @@ export function AdminShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [dispatchOpen, setDispatchOpen] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [profile, setProfile] = useState<AdminProfileState>(DEFAULT_PROFILE);
   const [badges, setBadges] = useState<NavBadges>({
@@ -314,24 +311,6 @@ export function AdminShell({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setDispatchOpen(true)}
-                className="inline-flex items-center gap-1 rounded-full bg-rose-cta-gradient px-3.5 py-1.5 text-xs font-semibold text-white shadow-rose-button transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Dispatch</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setAnnounceOpen(true)}
-                className="hidden items-center gap-1 rounded-full border border-[#F3DCE3] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2E1A22] hover:bg-[#FFF7F9] sm:inline-flex whitespace-nowrap"
-              >
-                <Megaphone className="h-3.5 w-3.5 text-[#D64572]" />
-                <span>Announce</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setProfileOpen(true)}
                 aria-label="Open admin profile"
                 className="hidden items-center gap-2 rounded-full border border-[#F3DCE3] bg-[#FFF7F9] py-1 pl-1 pr-2.5 text-xs font-semibold text-[#2E1A22] hover:bg-[#FFF0F4] lg:flex"
@@ -554,11 +533,6 @@ export function AdminShell({
         profile={profile}
         onSave={saveProfile}
         onClose={() => setProfileOpen(false)}
-      />
-      <ManualDispatchModal
-        open={dispatchOpen}
-        onClose={() => setDispatchOpen(false)}
-        onDispatched={() => router.refresh()}
       />
       <AdminAnnouncementModal
         open={announceOpen}
