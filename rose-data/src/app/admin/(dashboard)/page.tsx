@@ -193,7 +193,7 @@ export default function AdminOverviewPage() {
               {data ? `GHS ${data.stockWallet.balanceGhs.toFixed(2)}` : "—"}
             </p>
             <p className="mt-1 text-xs font-medium text-[#92400E]">
-              Available fulfillment balance
+              Available Bundle Server fulfillment balance
             </p>
           </div>
         </div>
