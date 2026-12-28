@@ -86,31 +86,28 @@ export function BundleGridSection({
         </div>
       </div>
 
-      {/* Live Delivery Time Bar */}
+      {/* Live Carrier Status & Delivery Window Bar */}
       <div className="mt-5 flex flex-col gap-2.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Activity className="h-3.5 w-3.5 shrink-0 text-[var(--rose-primary)]" />
-            <div>
-              <span className="text-xs font-semibold text-[var(--plum-text)]">
-                Live Delivery Time
-              </span>
-              <span className="hidden text-xs font-medium text-[var(--rose-muted)] md:inline">
-                {" "}
-                • Est. SIM credit speed
-              </span>
-            </div>
+            <span className="whitespace-nowrap text-xs font-semibold text-[var(--plum-text)]">
+              Live Delivery
+            </span>
+            <span className="hidden whitespace-nowrap text-xs font-medium text-[var(--rose-muted)] md:inline">
+              • Typical arrival 1–5 mins
+            </span>
           </div>
 
           <a
             href="#tracker"
-            className="text-xs font-semibold text-[var(--rose-primary)] hover:underline sm:hidden whitespace-nowrap"
+            className="whitespace-nowrap text-xs font-semibold text-[var(--rose-primary)] hover:underline sm:hidden"
           >
             Track Order →
           </a>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-2.5">
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0 sm:items-center sm:gap-2.5">
           {(["MTN", "Telecel", "AT"] as NetworkId[]).map((net) => {
             const status = networkStatuses[net];
             const statusMeta = NETWORK_STATUS_META[status];
@@ -131,18 +128,13 @@ export function BundleGridSection({
                   {net}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-slashed whitespace-nowrap ${statusMeta.pillClass}`}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-none whitespace-nowrap ${statusMeta.pillClass}`}
                 >
                   <span
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusMeta.dotClass}`}
                   />
-                  <span>
-                    <span className="hidden sm:inline">
-                      {statusMeta.label} •{" "}
-                    </span>
-                    {statusMeta.eta}
-                  </span>
+                  <span>{statusMeta.label}</span>
                 </span>
               </button>
             );
