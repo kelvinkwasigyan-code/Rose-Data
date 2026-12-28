@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import {
   Activity,
-  History,
   Megaphone,
   PackageCheck,
   Plus,
+  ShoppingBag,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -289,46 +289,69 @@ export default function AdminOverviewPage() {
         </div>
       </section>
 
-      {/* Recent Audit Activity */}
+      {/* Recent Orders */}
       <section
-        aria-labelledby="recent-audit-heading"
+        aria-labelledby="recent-orders-heading"
         className="rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card sm:p-6"
       >
         <div className="flex items-center justify-between border-b border-[#F3DCE3] pb-4">
           <div className="flex items-center gap-2.5">
-            <History className="h-4 w-4 text-[#D64572]" />
+            <ShoppingBag className="h-4 w-4 text-[#D64572]" />
             <h2
-              id="recent-audit-heading"
+              id="recent-orders-heading"
               className="font-sans text-base font-bold text-[#2E1A22]"
             >
-              Recent Operations Trail
+              Recent Orders
             </h2>
           </div>
-          <span className="text-xs font-semibold text-[#7A5965]">
-            {data?.stockWallet.businessName ?? "Rose Data"}
+          <span className="text-xs font-semibold text-[#7A5965] tabular-slashed">
+            {data?.recentOrders?.length ?? 0} latest
           </span>
         </div>
 
         <div className="mt-4 space-y-2.5">
-          {(data?.auditLogs ?? []).slice(0, 6).map((log) => (
-            <div
-              key={log.id}
-              className="flex flex-col justify-between gap-1 rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-4 py-3 sm:flex-row sm:items-center"
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[#2E1A22] tabular-slashed">
-                  <span className="text-[#D64572]">{log.action}</span> •{" "}
-                  {log.target}
-                </p>
-                <p className="truncate text-xs font-medium text-[#7A5965]">
-                  {log.details}
-                </p>
+          {(data?.recentOrders ?? []).length === 0 ? (
+            <p className="py-6 text-center text-xs font-medium text-[#7A5965]">
+              No orders yet — new orders will appear here automatically.
+            </p>
+          ) : (
+            (data?.recentOrders ?? []).map((order) => (
+              <div
+                key={order.trackingCode}
+                className="flex flex-col justify-between gap-1.5 rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-4 py-3 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#2E1A22] tabular-slashed">
+                    <span className="text-[#D64572]">
+                      {order.trackingCode}
+                    </span>{" "}
+                    • {order.network} {order.bundleVolume}
+                  </p>
+                  <p className="truncate text-xs font-medium text-[#7A5965] tabular-slashed">
+                    {order.phoneNumber} • GHS {order.priceGhs.toFixed(2)} via{" "}
+                    {order.paymentMethod}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2.5">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                      order.status === "delivered"
+                        ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+                        : order.status === "failed" ||
+                            order.status === "refunded"
+                          ? "border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]"
+                          : "border-[#FCD34D] bg-[#FEF3C7] text-[#92400E]"
+                    }`}
+                  >
+                    {order.status}
+                  </span>
+                  <span className="text-xs font-medium text-[#7A5965] tabular-slashed">
+                    {new Date(order.createdAt).toLocaleString()}
+                  </span>
+                </div>
               </div>
-              <span className="shrink-0 text-xs font-medium text-[#7A5965] tabular-slashed">
-                {new Date(log.createdAt).toLocaleString()}
-              </span>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 

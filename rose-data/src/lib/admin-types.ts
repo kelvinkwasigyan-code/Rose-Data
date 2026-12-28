@@ -422,5 +422,6 @@ export interface AdminOverviewPayload {
     awaitingCount: number;
     webhooksCount: number;
   };
+  recentOrders: AdminOrder[];
   auditLogs: AuditLogEntry[];
 }

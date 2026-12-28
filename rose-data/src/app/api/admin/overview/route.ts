@@ -197,6 +197,7 @@ export async function GET(request: Request) {
       awaitingCount,
       webhooksCount: webhookLogs.length,
     },
+    recentOrders: filteredOrders.slice(0, 6),
     auditLogs,
   });
 }
