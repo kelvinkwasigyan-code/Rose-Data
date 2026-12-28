@@ -7,8 +7,14 @@ import {
   type AuditLogEntry,
   type StorefrontSettings,
 } from "@/lib/admin-types";
+import AdminAuditPage from "../audit/page";
+import AdminSecurityPage from "../security/page";
+import AdminWebhooksPage from "../webhooks/page";
+
+type SettingsSectionTab = "general" | "webhooks" | "audit" | "security";
 
 export default function AdminSettingsPage() {
+  const [sectionTab, setSectionTab] = useState<SettingsSectionTab>("general");
   const [settings, setSettings] = useState<StorefrontSettings>(
     DEFAULT_STORE_SETTINGS
   );
@@ -121,6 +127,46 @@ export default function AdminSettingsPage() {
           </span>
         )}
       </div>
+
+      {/* Settings Sub-Navigation (General, Webhooks, Audit, Security) */}
+      <div
+        role="tablist"
+        aria-label="Settings sections"
+        className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#F3DCE3] bg-white p-1.5 shadow-rose-card sm:inline-flex sm:flex-wrap"
+      >
+        {(
+          [
+            { id: "general", label: "General & Alerts" },
+            { id: "webhooks", label: "Webhooks" },
+            { id: "audit", label: "Audit Logs" },
+            { id: "security", label: "Security" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={sectionTab === tab.id}
+            onClick={() => setSectionTab(tab.id)}
+            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+              sectionTab === tab.id
+                ? "bg-rose-cta-gradient text-white shadow-rose-button"
+                : "text-[#7A5965] hover:text-[#2E1A22]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {sectionTab === "webhooks" ? (
+        <AdminWebhooksPage />
+      ) : sectionTab === "audit" ? (
+        <AdminAuditPage />
+      ) : sectionTab === "security" ? (
+        <AdminSecurityPage />
+      ) : (
+        <>
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Paystack Fee Handling */}
@@ -343,6 +389,8 @@ export default function AdminSettingsPage() {
           ))}
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }

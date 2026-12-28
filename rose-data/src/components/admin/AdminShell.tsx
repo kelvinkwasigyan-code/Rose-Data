@@ -7,9 +7,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  History,
   LayoutDashboard,
-  Lock,
   LogOut,
   Megaphone,
   Menu,
@@ -18,7 +16,6 @@ import {
   Radio,
   Settings,
   ShoppingBag,
-  Webhook,
   X,
 } from "lucide-react";
 import {
@@ -104,7 +101,14 @@ export function AdminShell({
     };
   }, [pathname]);
 
-  const navItems = [
+  const navItems: {
+    href: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    exact?: boolean;
+    badge?: number;
+    alertBadge?: boolean;
+  }[] = [
     { href: basePath, label: "Overview", icon: LayoutDashboard, exact: true },
     {
       href: `${basePath}/orders`,
@@ -115,29 +119,7 @@ export function AdminShell({
     },
     { href: `${basePath}/bundles`, label: "Pricing", icon: Package },
     { href: `${basePath}/storefront`, label: "Storefront", icon: Radio },
-    {
-      href: `${basePath}/webhooks`,
-      label: "Webhooks",
-      icon: Webhook,
-      badge: badges.webhooksCount,
-    },
-    { href: `${basePath}/audit`, label: "Audit", icon: History },
-    { href: `${basePath}/security`, label: "Security", icon: Lock },
     { href: `${basePath}/settings`, label: "Settings", icon: Settings },
-  ];
-
-  const mobilePrimary = [
-    navItems[0], // Overview
-    navItems[1], // Orders
-    navItems[2], // Pricing
-    navItems[7], // Settings
-  ];
-
-  const mobileDrawerItems = [
-    navItems[3], // Storefront
-    navItems[4], // Webhooks
-    navItems[5], // Audit
-    navItems[6], // Security
   ];
 
   const isActive = (href: string, exact?: boolean) => {
@@ -145,6 +127,15 @@ export function AdminShell({
       return pathname === href || pathname === "/admin";
     }
     const suffix = href.slice(basePath.length);
+    if (suffix === "/settings") {
+      return (
+        pathname.startsWith(href) ||
+        pathname.startsWith("/admin/settings") ||
+        pathname.includes("/webhooks") ||
+        pathname.includes("/audit") ||
+        pathname.includes("/security")
+      );
+    }
     return pathname.startsWith(href) || pathname.startsWith(`/admin${suffix}`);
   };
 
@@ -406,7 +397,7 @@ export function AdminShell({
         aria-label="Mobile admin navigation"
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#F3DCE3] bg-white/95 px-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md lg:hidden"
       >
-        {mobilePrimary.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href, item.exact);
           return (
@@ -433,14 +424,6 @@ export function AdminShell({
             </Link>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-semibold text-[#7A5965]"
-        >
-          <Menu className="h-4 w-4" />
-          <span>More</span>
-        </button>
       </nav>
 
       {/* Mobile Slide-Out Drawer */}
@@ -473,7 +456,7 @@ export function AdminShell({
               </div>
 
               <div className="mt-4 space-y-1.5">
-                {mobileDrawerItems.map((item) => {
+                {navItems.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.href, item.exact);
                   return (
