@@ -60,19 +60,34 @@ export async function POST(request: Request) {
     const reference = payload.data?.reference;
     const supabase = getSupabaseAdmin();
 
+    let alreadyProcessed = false;
     if (supabase && trackingCode) {
-      await supabase
+      const { data: existing } = await supabase
         .from("orders")
-        .update({
-          status: "paid",
-          payment_reference: reference ?? null,
-          estimated_delivery: "Payment verified — dispatching via Bundle Server",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("tracking_code", trackingCode);
+        .select("status")
+        .eq("tracking_code", trackingCode)
+        .maybeSingle();
+
+      if (
+        existing &&
+        existing.status !== "placed" &&
+        existing.status !== "pending"
+      ) {
+        alreadyProcessed = true;
+      } else {
+        await supabase
+          .from("orders")
+          .update({
+            status: "paid",
+            payment_reference: reference ?? null,
+            estimated_delivery: "Payment verified — dispatching via Bundle Server",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("tracking_code", trackingCode);
+      }
     }
 
-    if (trackingCode) {
+    if (trackingCode && !alreadyProcessed) {
       void recordWebhookLog({
         source: "paystack",
         event: "charge.success",
@@ -106,6 +121,7 @@ export async function POST(request: Request) {
     }
 
     if (
+      !alreadyProcessed &&
       trackingCode &&
       payload.data?.metadata?.network &&
       payload.data?.metadata?.bundle_id &&

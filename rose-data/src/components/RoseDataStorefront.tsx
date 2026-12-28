@@ -151,7 +151,7 @@ export function RoseDataStorefront() {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const tracking = params.get("tracking");
-    const reference = params.get("reference");
+    const reference = params.get("reference") || params.get("trxref");
 
     if (tracking && reference) {
       fetch(

@@ -27,7 +27,9 @@ interface CheckoutRequestBody {
 
 const GHANA_PHONE_REGEX = /^0[235][0-9]{8}$/;
 
-async function findBundle(bundleId: string): Promise<DataBundle | null> {
+async function findBundle(
+  bundleId: string
+): Promise<(DataBundle & { wholesaleCostGhs?: number }) | null> {
   const providerCatalog = await fetchAvailableBundles();
   if (providerCatalog) {
     const match = providerCatalog.find(
@@ -40,7 +42,9 @@ async function findBundle(bundleId: string): Promise<DataBundle | null> {
   if (supabase) {
     const { data, error } = await supabase
       .from("bundles")
-      .select("id, network, volume, price_ghs, validity, tagline, popular")
+      .select(
+        "id, network, volume, wholesale_cost_ghs, price_ghs, validity, tagline, popular"
+      )
       .eq("id", bundleId)
       .eq("active", true)
       .maybeSingle();
@@ -50,6 +54,7 @@ async function findBundle(bundleId: string): Promise<DataBundle | null> {
         id: data.id as string,
         network: data.network as NetworkId,
         volume: data.volume as string,
+        wholesaleCostGhs: Number(data.wholesale_cost_ghs ?? 0),
         priceGhs: Number(data.price_ghs),
         validity: data.validity as string,
         tagline: data.tagline as string,
@@ -169,6 +174,7 @@ export async function POST(request: Request) {
         network: bundle.network,
         bundle_id: bundle.id,
         bundle_volume: bundle.volume,
+        wholesale_cost_ghs: bundle.wholesaleCostGhs ?? 0,
         price_ghs: bundle.priceGhs,
         recipient_phone: recipientPhone,
         recipient_name: recipientName ?? null,
@@ -213,6 +219,10 @@ export async function POST(request: Request) {
       ? body.email
       : `${recipientPhone}@rosedata.gh`;
   paymentReference = `${trackingCode}-${Date.now()}`;
+  const chargeAmountGhs =
+    settings.paystackFeeMode === "pass_to_customer"
+      ? Number((bundle.priceGhs / (1 - 0.0195)).toFixed(2))
+      : bundle.priceGhs;
 
   const paystackRes = await fetch(
     "https://api.paystack.co/transaction/initialize",
@@ -224,7 +234,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         email,
-        amount: Math.round(bundle.priceGhs * 100),
+        amount: Math.round(chargeAmountGhs * 100),
         currency: "GHS",
         reference: paymentReference,
         callback_url: `${origin}/?tracking=${encodeURIComponent(trackingCode)}#tracker`,
@@ -268,6 +278,7 @@ export async function POST(request: Request) {
       network: bundle.network,
       bundle_id: bundle.id,
       bundle_volume: bundle.volume,
+      wholesale_cost_ghs: bundle.wholesaleCostGhs ?? 0,
       price_ghs: bundle.priceGhs,
       recipient_phone: recipientPhone,
       recipient_name: recipientName ?? null,
