@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {
   ADMIN_COOKIE_NAME,
+  ADMIN_LAST_ACTIVE_COOKIE,
   ADMIN_PRICING_UNLOCK_COOKIE,
   createAdminSessionToken,
   getAdminSession,
@@ -87,7 +88,14 @@ export async function POST(request: Request) {
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
         path: "/",
-        maxAge: 60 * 60 * 12,
+        maxAge: 60 * 60 * 4,
+      });
+      response.cookies.set(ADMIN_LAST_ACTIVE_COOKIE, String(Date.now()), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 4,
       });
       return response;
     }
@@ -154,9 +162,32 @@ export async function POST(request: Request) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 12,
+    maxAge: 60 * 60 * 4,
+  });
+  response.cookies.set(ADMIN_LAST_ACTIVE_COOKIE, String(Date.now()), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 4,
   });
 
+  return response;
+}
+
+export async function PATCH() {
+  const session = await getAdminSession();
+  if (!session.authenticated) {
+    return NextResponse.json({ authenticated: false }, { status: 401 });
+  }
+  const response = NextResponse.json({ authenticated: true });
+  response.cookies.set(ADMIN_LAST_ACTIVE_COOKIE, String(Date.now()), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 4,
+  });
   return response;
 }
 
@@ -165,5 +196,6 @@ export async function DELETE() {
   response.cookies.delete(ADMIN_COOKIE_NAME);
   response.cookies.delete(SUPABASE_ACCESS_COOKIE);
   response.cookies.delete(ADMIN_PRICING_UNLOCK_COOKIE);
+  response.cookies.delete(ADMIN_LAST_ACTIVE_COOKIE);
   return response;
 }

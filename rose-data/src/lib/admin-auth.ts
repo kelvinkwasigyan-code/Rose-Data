@@ -12,7 +12,9 @@ import { getSupabaseAdmin } from "./supabase";
 export const ADMIN_COOKIE_NAME = "rose_admin_session";
 export const SUPABASE_ACCESS_COOKIE = "rose_sb_access_token";
 export const ADMIN_PRICING_UNLOCK_COOKIE = "rose_admin_pricing_unlock";
-const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+export const ADMIN_LAST_ACTIVE_COOKIE = "rose_admin_last_active";
+export const ADMIN_IDLE_TIMEOUT_MS = 1000 * 60 * 15; // 15 minutes
+const SESSION_TTL_MS = 1000 * 60 * 60 * 4; // 4 hours
 const PRICING_UNLOCK_TTL_MS = 1000 * 60 * 15; // 15 minutes
 
 const revokedSessionIds = new Set<string>();
@@ -231,6 +233,14 @@ export async function getAdminSession(): Promise<{
   sessionId?: string;
 }> {
   const cookieStore = await cookies();
+  const lastActiveRaw = cookieStore.get(ADMIN_LAST_ACTIVE_COOKIE)?.value;
+  const lastActiveMs = lastActiveRaw ? Number(lastActiveRaw) : NaN;
+  if (
+    !Number.isFinite(lastActiveMs) ||
+    Date.now() - lastActiveMs > ADMIN_IDLE_TIMEOUT_MS
+  ) {
+    return { authenticated: false, actorEmail: "" };
+  }
 
   // 1. Check Supabase Auth access token + admin role if present
   const sbToken = cookieStore.get(SUPABASE_ACCESS_COOKIE)?.value;

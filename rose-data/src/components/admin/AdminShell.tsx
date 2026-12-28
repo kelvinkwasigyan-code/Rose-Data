@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -94,6 +94,105 @@ export function AdminShell({
       active = false;
     };
   }, [pathname]);
+
+  const lastActivityRef = useRef<number>(0);
+  const lastHeartbeatRef = useRef<number>(0);
+
+  useEffect(() => {
+    const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+    const STORAGE_KEY = "rose_admin_last_active";
+    const now = Date.now();
+
+    try {
+      const saved = Number(localStorage.getItem(STORAGE_KEY) || "0");
+      if (saved > 0 && now - saved >= IDLE_TIMEOUT_MS) {
+        void fetch("/api/admin/auth", { method: "DELETE" }).finally(() => {
+          localStorage.removeItem(STORAGE_KEY);
+          window.location.replace(`${basePath}/login`);
+        });
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, String(now));
+    } catch {
+      // Ignore storage errors
+    }
+
+    lastActivityRef.current = now;
+    lastHeartbeatRef.current = now;
+
+    const forceLogout = () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      void fetch("/api/admin/auth", { method: "DELETE" }).finally(() => {
+        window.location.replace(`${basePath}/login`);
+      });
+    };
+
+    const recordActivity = () => {
+      const current = Date.now();
+      if (current - lastActivityRef.current >= IDLE_TIMEOUT_MS) {
+        forceLogout();
+        return;
+      }
+      lastActivityRef.current = current;
+      try {
+        localStorage.setItem(STORAGE_KEY, String(current));
+      } catch {
+        // Ignore storage errors
+      }
+      if (current - lastHeartbeatRef.current >= 60_000) {
+        lastHeartbeatRef.current = current;
+        fetch("/api/admin/auth", { method: "PATCH" })
+          .then((res) => {
+            if (res.status === 401) forceLogout();
+          })
+          .catch(() => {});
+      }
+    };
+
+    const checkIdle = () => {
+      let latest = lastActivityRef.current;
+      try {
+        const stored = Number(localStorage.getItem(STORAGE_KEY) || "0");
+        if (stored > latest) latest = stored;
+      } catch {
+        // Ignore storage errors
+      }
+      if (Date.now() - latest >= IDLE_TIMEOUT_MS) {
+        forceLogout();
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        checkIdle();
+      }
+    };
+
+    const events = [
+      "pointerdown",
+      "keydown",
+      "touchstart",
+      "scroll",
+      "mousemove",
+    ] as const;
+    for (const ev of events) {
+      window.addEventListener(ev, recordActivity, { passive: true });
+    }
+    document.addEventListener("visibilitychange", handleVisibility);
+    const interval = window.setInterval(checkIdle, 15_000);
+
+    return () => {
+      for (const ev of events) {
+        window.removeEventListener(ev, recordActivity);
+      }
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.clearInterval(interval);
+    };
+  }, [basePath]);
 
   const navItems: {
     href: string;
