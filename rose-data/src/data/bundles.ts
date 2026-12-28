@@ -170,7 +170,7 @@ export const DATA_BUNDLES: DataBundle[] = [
     network: "MTN",
     volume: "1 GB",
     priceGhs: 6.0,
-    validity: "Non-Expiry",
+    validity: "90 Days",
     tagline: "Light browsing, WhatsApp & daily essentials",
   },
   {
@@ -178,7 +178,7 @@ export const DATA_BUNDLES: DataBundle[] = [
     network: "MTN",
     volume: "3 GB",
     priceGhs: 16.5,
-    validity: "Non-Expiry",
+    validity: "90 Days",
     tagline: "Smooth social feeds, music & video calls",
   },
   {
@@ -186,7 +186,7 @@ export const DATA_BUNDLES: DataBundle[] = [
     network: "MTN",
     volume: "5 GB",
     priceGhs: 25.0,
-    validity: "Non-Expiry",
+    validity: "90 Days",
     tagline: "Our best-selling everyday MTN data pack",
     popular: true,
   },
@@ -195,7 +195,7 @@ export const DATA_BUNDLES: DataBundle[] = [
     network: "MTN",
     volume: "10 GB",
     priceGhs: 46.0,
-    validity: "Non-Expiry",
+    validity: "90 Days",
     tagline: "Heavy streaming, remote work & cloud sync",
   },
   {
@@ -228,7 +228,7 @@ export const DATA_BUNDLES: DataBundle[] = [
     network: "AT",
     volume: "2 GB",
     priceGhs: 9.5,
-    validity: "Non-Expiry",
+    validity: "90 Days",
     tagline: "Crisp value pack with zero expiry pressure",
   },
   {
@@ -236,7 +236,7 @@ export const DATA_BUNDLES: DataBundle[] = [
     network: "AT",
     volume: "5 GB",
     priceGhs: 21.0,
-    validity: "Non-Expiry",
+    validity: "90 Days",
     tagline: "Effortless streaming & weekend bingeing",
     popular: true,
   },
@@ -245,7 +245,7 @@ export const DATA_BUNDLES: DataBundle[] = [
     network: "AT",
     volume: "15 GB",
     priceGhs: 56.0,
-    validity: "Non-Expiry",
+    validity: "90 Days",
     tagline: "Generous high-capacity bundle for power users",
   },
 ];

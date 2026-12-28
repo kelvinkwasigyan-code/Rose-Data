@@ -13,7 +13,7 @@ const FALLBACK_QUOTES = [
 const DEFAULT_SLIDES = [
   {
     items: [
-      { network: "MTN Non-Expiry", volume: "5 GB Bundle", price: "GHS 25.00" },
+      { network: "MTN 90 Days", volume: "5 GB Bundle", price: "GHS 25.00" },
       { network: "Telecel 30-Day", volume: "12 GB Bundle", price: "GHS 52.00" },
     ],
     quote: FALLBACK_QUOTES[0],

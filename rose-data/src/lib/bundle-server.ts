@@ -116,10 +116,10 @@ export async function fetchAvailableBundles(): Promise<
       const wholesale = Number(item.wholesale_price_ghs);
       if (!Number.isFinite(capacity) || !Number.isFinite(wholesale)) continue;
 
-      const cleanValidity = (item.validity || "Non-Expiry")
-        .replace(/\s*\(\s*90\s*days?\s*\)/gi, "")
-        .replace(/^no\s+expiry$/i, "Non-Expiry")
-        .trim() || "Non-Expiry";
+      const cleanValidity = (item.validity || "90 Days")
+        .replace(/no\s+expiry\s*\(\s*90\s*days?\s*\)/gi, "90 Days")
+        .replace(/^no[n]?-?\s*expiry$/i, "90 Days")
+        .trim() || "90 Days";
 
       mapped.push({
         id: item.bundle_code,
