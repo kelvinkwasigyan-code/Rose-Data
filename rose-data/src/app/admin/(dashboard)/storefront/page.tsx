@@ -17,11 +17,27 @@ import {
 const MARQUEE_PRESETS = [
   {
     label: "Instant Delivery",
-    text: "Instant delivery on most orders • MTN, Telecel & AT non-expiry bundles • Pay easily with MoMo or Paystack • Live RD tracking with every purchase • Automated top-ups 24/7",
+    text: "Instant delivery on most orders • MTN, Telecel & AT 90-day bundles • Pay easily with Paystack • Live RD tracking with every purchase • Automated top-ups 24/7",
   },
   {
     label: "Slow Network Notice",
     text: "Notice: Carrier network queues are slightly slower than usual • Orders are still processing automatically • Track your RD-XXXX code live anytime",
+  },
+  {
+    label: "MTN High Demand Notice",
+    text: "MTN orders are experiencing slight carrier delays right now • All paid orders are queued safely and will deliver automatically",
+  },
+  {
+    label: "Weekend Data Deals",
+    text: "Weekend data deals live now • Lowest GHS rates on MTN, Telecel & AT bundles • Fast Paystack checkout & instant RD tracking",
+  },
+  {
+    label: "Night Maintenance Window",
+    text: "Scheduled carrier maintenance tonight from 11:30 PM to 1:00 AM • Orders placed during this window will auto-deliver right after",
+  },
+  {
+    label: "24/7 WhatsApp Support",
+    text: "Need help with a bundle order? Tap the WhatsApp support button anytime • Fast verification & 24/7 automated fulfillment",
   },
 ];
 
@@ -180,30 +196,52 @@ export default function AdminStorefrontPage() {
           </button>
         </div>
 
-        <form onSubmit={handleSaveBanner} className="mt-4 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[#7A5965]">
-              Quick presets:
-            </span>
-            {MARQUEE_PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => setMarqueeText(preset.text)}
-                className="rounded-full border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-1 text-xs font-semibold text-[#D64572] hover:bg-[#FFF0F4] whitespace-nowrap"
-              >
-                {preset.label}
-              </button>
-            ))}
+        <form onSubmit={handleSaveBanner} className="mt-4 space-y-3.5">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+            <label
+              htmlFor="marquee-preset-select"
+              className="text-xs font-semibold text-[#7A5965]"
+            >
+              Quick Presets ({MARQUEE_PRESETS.length})
+            </label>
+            <select
+              id="marquee-preset-select"
+              defaultValue=""
+              onChange={(e) => {
+                const chosen = MARQUEE_PRESETS.find(
+                  (p) => p.label === e.target.value
+                );
+                if (chosen) setMarqueeText(chosen.text);
+              }}
+              className="w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2 text-xs font-semibold text-[#2E1A22] focus:border-[#D64572] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572] sm:w-72"
+            >
+              <option value="" disabled>
+                Tap to preview &amp; apply a preset...
+              </option>
+              {MARQUEE_PRESETS.map((preset) => (
+                <option key={preset.label} value={preset.label}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <textarea
-            rows={2}
-            value={marqueeText}
-            onChange={(e) => setMarqueeText(e.target.value)}
-            aria-label="Top marquee announcement text"
-            className="w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-4 py-2.5 text-sm font-medium text-[#2E1A22] focus:border-[#D64572] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572]"
-          />
+          <div>
+            <label
+              htmlFor="marquee-text-input"
+              className="mb-1.5 block text-xs font-semibold text-[#2E1A22]"
+            >
+              Banner Announcement Text
+            </label>
+            <textarea
+              id="marquee-text-input"
+              rows={4}
+              value={marqueeText}
+              onChange={(e) => setMarqueeText(e.target.value)}
+              aria-label="Top marquee announcement text"
+              className="min-h-[112px] w-full resize-y rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-4 py-3 text-sm font-medium leading-relaxed text-[#2E1A22] focus:border-[#D64572] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572]"
+            />
+          </div>
 
           <button
             type="submit"

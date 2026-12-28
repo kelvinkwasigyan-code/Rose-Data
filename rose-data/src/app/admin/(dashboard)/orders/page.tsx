@@ -367,30 +367,9 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
-      {/* Quick Status Pills */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {(["All", ...ORDER_STATUSES] as const).map((st) => (
-          <button
-            key={st}
-            type="button"
-            onClick={() => {
-              setStatus(st);
-              setPage(1);
-            }}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition-colors whitespace-nowrap ${
-              status === st
-                ? "bg-rose-cta-gradient text-white shadow-rose-button"
-                : "border border-[#F3DCE3] bg-white text-[#7A5965] hover:text-[#2E1A22]"
-            }`}
-          >
-            {st}
-          </button>
-        ))}
-      </div>
-
       {/* Filters Bar */}
-      <div className="grid grid-cols-2 gap-2.5 rounded-3xl border border-[#F3DCE3] bg-white p-4 shadow-rose-card lg:grid-cols-4">
-        <div className="relative col-span-2 lg:col-span-1">
+      <div className="grid grid-cols-1 gap-2.5 rounded-3xl border border-[#F3DCE3] bg-white p-4 shadow-rose-card sm:grid-cols-2 lg:grid-cols-5">
+        <div className="relative sm:col-span-2 lg:col-span-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A5965]" />
           <input
             type="search"
@@ -405,12 +384,30 @@ export default function AdminOrdersPage() {
         </div>
 
         <select
+          aria-label="Filter orders by status"
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value as "All" | AdminOrderStatus);
+            setPage(1);
+          }}
+          className="w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold capitalize text-[#2E1A22]"
+        >
+          <option value="All">All Statuses</option>
+          {ORDER_STATUSES.map((st) => (
+            <option key={st} value={st} className="capitalize">
+              {st.charAt(0).toUpperCase() + st.slice(1)}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter orders by network"
           value={network}
           onChange={(e) => {
             setNetwork(e.target.value as "All" | NetworkId);
             setPage(1);
           }}
-          className="col-span-2 rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold text-[#2E1A22] lg:col-span-1"
+          className="w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold text-[#2E1A22]"
         >
           <option value="All">All Networks</option>
           <option value="MTN">MTN</option>
@@ -418,25 +415,37 @@ export default function AdminOrdersPage() {
           <option value="AT">AT</option>
         </select>
 
-        <input
-          type="date"
-          value={fromDate}
-          onChange={(e) => {
-            setFromDate(e.target.value);
-            setPage(1);
-          }}
-          className="min-w-0 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
-        />
+        <div className="min-w-0">
+          <label className="mb-1 block text-[11px] font-semibold text-[#7A5965] lg:sr-only">
+            From Date
+          </label>
+          <input
+            type="date"
+            aria-label="From Date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
+            className="min-w-0 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
+          />
+        </div>
 
-        <input
-          type="date"
-          value={toDate}
-          onChange={(e) => {
-            setToDate(e.target.value);
-            setPage(1);
-          }}
-          className="min-w-0 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
-        />
+        <div className="min-w-0">
+          <label className="mb-1 block text-[11px] font-semibold text-[#7A5965] lg:sr-only">
+            To Date
+          </label>
+          <input
+            type="date"
+            aria-label="To Date"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
+            className="min-w-0 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
+          />
+        </div>
       </div>
 
       {/* Desktop Table */}

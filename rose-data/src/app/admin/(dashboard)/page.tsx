@@ -85,21 +85,19 @@ export default function AdminOverviewPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="grid w-full grid-cols-2 gap-1 rounded-2xl border border-[#F3DCE3] bg-white p-1 shadow-rose-card sm:inline-flex sm:w-auto sm:rounded-full">
-            {TIMEFRAME_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setTimeframe(opt.id)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  timeframe === opt.id
-                    ? "bg-rose-cta-gradient text-white shadow-rose-button"
-                    : "text-[#7A5965] hover:text-[#2E1A22]"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div className="relative">
+            <select
+              aria-label="Select dashboard timeframe"
+              value={timeframe}
+              onChange={(e) => setTimeframe(e.target.value as AdminTimeframe)}
+              className="rounded-full border border-[#F3DCE3] bg-white px-4 py-2 text-xs font-semibold text-[#2E1A22] shadow-rose-card focus:border-[#D64572] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572]"
+            >
+              {TIMEFRAME_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <button
