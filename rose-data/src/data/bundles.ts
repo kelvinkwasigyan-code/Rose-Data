@@ -109,6 +109,7 @@ export const NETWORK_META: Record<
     accentDot: string;
     cardSurface: string;
     cardBorder: string;
+    ctaButton: string;
   }
 > = {
   MTN: {
@@ -121,6 +122,8 @@ export const NETWORK_META: Record<
     cardSurface:
       "bg-gradient-to-b from-[#FFFDF0] via-[#FEF3C7] to-[#FDE68A] dark:from-[#332710] dark:via-[#2A200D] dark:to-[#21180A]",
     cardBorder: "border-[#FCD34D] dark:border-[#78350F]",
+    ctaButton:
+      "bg-gradient-to-r from-[#FACC15] via-[#F59E0B] to-[#D97706] text-[#2E1A22] shadow-[0_6px_18px_-4px_rgba(217,119,6,0.45)]",
   },
   Telecel: {
     label: "Telecel",
@@ -132,6 +135,8 @@ export const NETWORK_META: Record<
     cardSurface:
       "bg-gradient-to-b from-[#FFF1F1] via-[#FFE0E0] to-[#FEC8C8] dark:from-[#451215] dark:via-[#360E10] dark:to-[#28090B]",
     cardBorder: "border-[#F87171] dark:border-[#991B1B]",
+    ctaButton:
+      "bg-gradient-to-r from-[#EF4444] via-[#DC2626] to-[#B91C1C] text-white shadow-[0_6px_18px_-4px_rgba(185,28,28,0.45)]",
   },
   AT: {
     label: "AT",
@@ -143,6 +148,8 @@ export const NETWORK_META: Record<
     cardSurface:
       "bg-gradient-to-b from-[#EFF6FF] via-[#DBEAFE] to-[#BFDBFE] dark:from-[#132145] dark:via-[#172855] dark:to-[#0F1B3A]",
     cardBorder: "border-[#60A5FA] dark:border-[#1D4ED8]",
+    ctaButton:
+      "bg-gradient-to-r from-[#3B82F6] via-[#2563EB] to-[#1D4ED8] text-white shadow-[0_6px_18px_-4px_rgba(29,78,216,0.45)]",
   },
 };
 
