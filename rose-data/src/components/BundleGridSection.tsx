@@ -128,77 +128,89 @@ export function BundleGridSection({
       })()}
 
       {/* Responsive bundle grid (2 per row on mobile, 3 on desktop) */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        {filteredBundles.map((bundle) => {
-          const meta = NETWORK_META[bundle.network];
-          return (
-            <article
-              key={bundle.id}
-              className={`group relative flex min-w-0 max-w-full flex-col justify-between rounded-2xl border p-3 shadow-rose-card transition-transform duration-200 hover:-translate-y-1 hover:shadow-rose-card-hover sm:p-5 ${meta.cardSurface} ${meta.cardBorder}`}
-            >
-              <div>
-                {/* Top row: network badge + validity badge */}
-                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold sm:gap-1.5 sm:px-2.5 ${meta.badgeBg} ${meta.badgeText} ${meta.badgeBorder}`}
-                  >
+      {filteredBundles.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] p-8 text-center shadow-rose-card">
+          <p className="text-sm font-bold text-[var(--plum-text)]">
+            No {activeNetwork} bundles are active right now
+          </p>
+          <p className="mt-1 text-xs font-medium text-[var(--rose-muted)]">
+            Bundle Server currently has {activeNetwork} packages paused. Switch
+            to Telecel or AT above to purchase immediately.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+          {filteredBundles.map((bundle) => {
+            const meta = NETWORK_META[bundle.network];
+            return (
+              <article
+                key={bundle.id}
+                className={`group relative flex min-w-0 max-w-full flex-col justify-between rounded-2xl border p-3 shadow-rose-card transition-transform duration-200 hover:-translate-y-1 hover:shadow-rose-card-hover sm:p-5 ${meta.cardSurface} ${meta.cardBorder}`}
+              >
+                <div>
+                  {/* Top row: network badge + validity badge */}
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${meta.accentDot}`}
-                    />
-                    {meta.label}
-                  </span>
-
-                  <div className="flex items-center gap-1">
-                    {bundle.popular && (
-                      <span className="hidden sm:inline-flex items-center rounded-full bg-[var(--surface-rose-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--rose-primary)]">
-                        Popular
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--bg-blush)] px-2 py-0.5 text-xs font-medium text-[var(--rose-muted)]">
-                      <Clock className="hidden h-3 w-3 sm:inline" />
-                      {bundle.validity}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold sm:gap-1.5 sm:px-2.5 ${meta.badgeBg} ${meta.badgeText} ${meta.badgeBorder}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${meta.accentDot}`}
+                      />
+                      {meta.label}
                     </span>
+
+                    <div className="flex items-center gap-1">
+                      {bundle.popular && (
+                        <span className="hidden sm:inline-flex items-center rounded-full bg-[var(--surface-rose-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--rose-primary)]">
+                          Popular
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--bg-blush)] px-2 py-0.5 text-xs font-medium text-[var(--rose-muted)]">
+                        <Clock className="hidden h-3 w-3 sm:inline" />
+                        {bundle.validity}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Volume & Tagline */}
+                  <div className="mt-2.5 sm:mt-3">
+                    <h3 className="font-sans text-lg font-bold tracking-tight text-[var(--plum-text)] tabular-slashed sm:text-2xl">
+                      {bundle.volume}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs font-medium leading-snug text-[var(--rose-muted)]">
+                      {bundle.tagline}
+                    </p>
                   </div>
                 </div>
 
-                {/* Volume & Tagline */}
-                <div className="mt-2.5 sm:mt-3">
-                  <h3 className="font-sans text-lg font-bold tracking-tight text-[var(--plum-text)] tabular-slashed sm:text-2xl">
-                    {bundle.volume}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-xs font-medium leading-snug text-[var(--rose-muted)]">
-                    {bundle.tagline}
-                  </p>
-                </div>
-              </div>
+                {/* Price & Buy action */}
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border-soft)]/80 pt-2.5 sm:mt-4 sm:gap-3 sm:pt-3.5">
+                  <div className="min-w-0">
+                    <p className="hidden text-xs font-medium text-[var(--rose-muted)] sm:block">
+                      Price
+                    </p>
+                    <p className="font-sans text-sm font-bold text-[var(--plum-text)] tabular-slashed sm:text-xl">
+                      ₵{Number(bundle.priceGhs.toFixed(2))}
+                    </p>
+                  </div>
 
-              {/* Price & Buy action */}
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border-soft)]/80 pt-2.5 sm:mt-4 sm:gap-3 sm:pt-3.5">
-                <div className="min-w-0">
-                  <p className="hidden text-xs font-medium text-[var(--rose-muted)] sm:block">
-                    Price
-                  </p>
-                  <p className="font-sans text-sm font-bold text-[var(--plum-text)] tabular-slashed sm:text-xl">
-                    ₵{Number(bundle.priceGhs.toFixed(2))}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onSelectBundle(bundle)}
+                    className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] whitespace-nowrap sm:gap-1.5 sm:px-4 sm:py-2 sm:text-sm ${meta.ctaButton}`}
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                    <span>
+                      Buy<span className="hidden sm:inline"> Now</span>
+                    </span>
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => onSelectBundle(bundle)}
-                  className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] whitespace-nowrap sm:gap-1.5 sm:px-4 sm:py-2 sm:text-sm ${meta.ctaButton}`}
-                >
-                  <ShoppingBag className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                  <span>
-                    Buy<span className="hidden sm:inline"> Now</span>
-                  </span>
-                </button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
       </div>
     </section>
   );

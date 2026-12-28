@@ -28,6 +28,7 @@ import {
   subscribeSeenAnnouncements,
   subscribeSeenOrders,
   type DataBundle,
+  type NetworkStatusMap,
   type OrderRecord,
 } from "@/data/bundles";
 import { Navbar } from "./Navbar";
@@ -47,11 +48,14 @@ export function RoseDataStorefront() {
     getRecentOrdersSnapshot,
     getRecentOrdersServerSnapshot
   );
-  const networkStatuses = useSyncExternalStore(
+  const localNetworkStatuses = useSyncExternalStore(
     subscribeNetworkStatuses,
     getNetworkStatusesSnapshot,
     getNetworkStatusesServerSnapshot
   );
+  const [apiNetworkStatuses, setApiNetworkStatuses] =
+    useState<NetworkStatusMap | null>(null);
+  const networkStatuses = apiNetworkStatuses ?? localNetworkStatuses;
   const notifications = useSyncExternalStore(
     subscribeNotifications,
     getNotificationsSnapshot,
@@ -88,6 +92,13 @@ export function RoseDataStorefront() {
         if (Array.isArray(data.bundles) && data.bundles.length > 0) {
           setBundles(data.bundles);
         }
+      })
+      .catch(() => {});
+
+    fetch("/api/admin/status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { statuses?: NetworkStatusMap } | null) => {
+        if (data?.statuses) setApiNetworkStatuses(data.statuses);
       })
       .catch(() => {});
 

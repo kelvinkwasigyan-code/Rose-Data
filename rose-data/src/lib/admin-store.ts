@@ -287,23 +287,22 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
   if (isBundleServerConfigured()) {
     const providerCatalog = await fetchAvailableBundles();
     if (providerCatalog && providerCatalog.length > 0) {
-      const mergedByKey = new Map<string, AdminBundle>();
+      const existingById = new Map<string, AdminBundle>();
       for (const b of memoryBundles) {
-        mergedByKey.set(`${b.network}:${b.volume}`.toUpperCase(), b);
+        existingById.set(b.id.toUpperCase(), b);
       }
 
-      for (const p of providerCatalog) {
-        const key = `${p.network}:${p.volume}`.toUpperCase();
-        const existing = mergedByKey.get(key);
-        if (existing) {
-          mergedByKey.set(key, {
-            ...existing,
-            id: p.id,
-            wholesaleCostGhs: p.wholesaleCostGhs,
-            validity: p.validity || existing.validity,
-          });
-        } else {
-          mergedByKey.set(key, {
+      memoryBundles = providerCatalog
+        .map((p) => {
+          const existing = existingById.get(p.id.toUpperCase());
+          if (existing) {
+            return {
+              ...existing,
+              wholesaleCostGhs: p.wholesaleCostGhs,
+              validity: p.validity || existing.validity,
+            };
+          }
+          return {
             id: p.id,
             network: p.network,
             volume: p.volume,
@@ -313,13 +312,9 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
             tagline: p.tagline,
             inStock: true,
             popular: p.popular,
-          });
-        }
-      }
-
-      memoryBundles = Array.from(mergedByKey.values()).sort(
-        (a, b) => a.priceGhs - b.priceGhs
-      );
+          };
+        })
+        .sort((a, b) => a.priceGhs - b.priceGhs);
     }
   }
 
