@@ -105,7 +105,7 @@ export function BundleGridSection({
                 key={net}
                 type="button"
                 onClick={() => setActiveNetwork(net)}
-                className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] sm:px-3 ${
+                className={`flex min-w-0 flex-col items-start gap-1 rounded-xl border px-2.5 py-2 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-3 sm:py-1.5 ${
                   isSelected
                     ? "border-[var(--rose-primary)]/50 bg-[var(--surface-card)] shadow-rose-card"
                     : "border-[var(--border-soft)] bg-[var(--surface-card)]/65 hover:bg-[var(--surface-card)]"

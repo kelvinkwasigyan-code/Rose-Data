@@ -342,7 +342,7 @@ export default function AdminPage() {
               <span className="font-serif text-lg font-semibold text-[var(--plum-text)] sm:text-xl">
                 Rose Data
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-rose-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--rose-primary)]">
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[var(--surface-rose-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--rose-primary)]">
                 <ShieldCheck className="h-3 w-3" />
                 Admin
               </span>
@@ -853,7 +853,86 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="mt-4 overflow-x-auto">
+              {/* Mobile Order Cards */}
+              <div className="mt-4 space-y-3 md:hidden">
+                {filteredOrders.map((order) => {
+                  const netMeta = NETWORK_META[order.network];
+                  return (
+                    <div
+                      key={order.trackingCode}
+                      className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-blush)] p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-soft)]/70 pb-2.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[var(--plum-text)] tabular-slashed">
+                            {order.trackingCode}
+                          </span>
+                          <span
+                            className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${netMeta.badgeBg} ${netMeta.badgeText} ${netMeta.badgeBorder}`}
+                          >
+                            {order.network}
+                          </span>
+                        </div>
+                        <span className="font-sans text-sm font-bold text-[var(--rose-primary)] tabular-slashed">
+                          ₵{Number(order.priceGhs.toFixed(2))}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[var(--plum-text)] tabular-slashed">
+                          {order.bundleVolume}
+                        </span>
+                        <span className="truncate font-medium text-[var(--rose-muted)] tabular-slashed">
+                          {order.recipientName
+                            ? `${order.recipientName} (${order.phoneNumber})`
+                            : order.phoneNumber}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <select
+                          aria-label={`Status for ${order.trackingCode}`}
+                          value={order.status}
+                          onChange={(e) =>
+                            void handleOrderStatusUpdate(
+                              order.trackingCode,
+                              e.target.value as AdminOrder["status"]
+                            )
+                          }
+                          className="rounded-full border border-[var(--border-soft)] bg-[var(--surface-card)] px-2.5 py-1 text-xs font-semibold capitalize text-[var(--rose-primary)] focus:border-[var(--rose-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
+                        >
+                          {ORDER_STATUS_OPTIONS.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          type="button"
+                          disabled={retryingCode === order.trackingCode}
+                          onClick={() =>
+                            void handleRetryDispatch(order.trackingCode)
+                          }
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--surface-card)] px-3 py-1 text-xs font-semibold text-[var(--plum-text)] transition-colors hover:bg-[var(--surface-tint)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] whitespace-nowrap"
+                        >
+                          <RefreshCw
+                            className={`h-3 w-3 text-[var(--rose-primary)] ${
+                              retryingCode === order.trackingCode
+                                ? "animate-spin"
+                                : ""
+                            }`}
+                          />
+                          <span>Dispatch</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Order Table */}
+              <div className="mt-4 hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[680px] text-left text-sm">
                   <thead>
                     <tr className="border-b border-[var(--border-soft)] text-xs font-semibold text-[var(--rose-muted)]">

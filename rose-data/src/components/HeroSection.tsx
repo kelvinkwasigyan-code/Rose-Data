@@ -114,23 +114,23 @@ export function HeroSection() {
             </a>
           </div>
 
-          <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-[var(--border-soft)] pt-4 sm:max-w-lg">
+          <dl className="mt-6 grid grid-cols-3 gap-2.5 border-t border-[var(--border-soft)] pt-4 sm:max-w-lg sm:gap-4">
             <div className="min-w-0">
               <dt className="text-xs font-medium text-[var(--rose-muted)]">Networks</dt>
-              <dd className="mt-1 font-sans text-base font-bold text-[var(--plum-text)] tabular-slashed sm:text-lg">
+              <dd className="mt-1 font-sans text-xs font-bold text-[var(--plum-text)] tabular-slashed sm:text-lg">
                 MTN • Telecel • AT
               </dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs font-medium text-[var(--rose-muted)]">Avg. Speed</dt>
-              <dd className="mt-1 font-sans text-base font-bold text-[var(--plum-text)] tabular-slashed sm:text-lg">
+              <dd className="mt-1 font-sans text-sm font-bold text-[var(--plum-text)] tabular-slashed sm:text-lg">
                 &lt; 60 sec
               </dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs font-medium text-[var(--rose-muted)]">Starting At</dt>
-              <dd className="mt-1 font-sans text-base font-bold text-[var(--rose-primary)] tabular-slashed sm:text-lg">
-                GHS 6.00
+              <dd className="mt-1 font-sans text-sm font-bold text-[var(--rose-primary)] tabular-slashed sm:text-lg">
+                ₵6
               </dd>
             </div>
           </dl>
