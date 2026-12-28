@@ -87,11 +87,21 @@ export function Footer() {
               </li>
               <li className="flex items-start gap-1.5 tabular-slashed sm:items-center sm:gap-2">
                 <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--rose-primary)] sm:mt-0 sm:h-4 sm:w-4" />
-                <span>+233 24 000 0000</span>
+                <a
+                  href="tel:+233537929263"
+                  className="hover:text-[var(--plum-text)]"
+                >
+                  0537929263
+                </a>
               </li>
               <li className="flex items-start gap-1.5 sm:items-center sm:gap-2">
                 <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--rose-primary)] sm:mt-0 sm:h-4 sm:w-4" />
-                <span className="truncate">support@rosedata.gh</span>
+                <a
+                  href="mailto:roseakyaao@gmail.com"
+                  className="truncate hover:text-[var(--plum-text)]"
+                >
+                  roseakyaao@gmail.com
+                </a>
               </li>
               <li className="flex items-start gap-1.5 sm:items-center sm:gap-2">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--rose-primary)] sm:mt-0 sm:h-4 sm:w-4" />

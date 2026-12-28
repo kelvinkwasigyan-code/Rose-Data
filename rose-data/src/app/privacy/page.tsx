@@ -97,7 +97,7 @@ export default function PrivacyPage() {
               <p className="mt-1.5">
                 Questions about your data or privacy? Email{" "}
                 <span className="font-semibold text-[var(--plum-text)]">
-                  support@rosedata.gh
+                  roseakyaao@gmail.com
                 </span>
                 .
               </p>

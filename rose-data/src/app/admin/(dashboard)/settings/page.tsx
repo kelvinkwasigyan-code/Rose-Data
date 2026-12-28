@@ -257,7 +257,7 @@ export default function AdminSettingsPage() {
               <input
                 id="alert-email"
                 type="email"
-                placeholder="alerts@rosedata.gh"
+                placeholder="roseakyaao@gmail.com"
                 value={settings.alertEmail}
                 onChange={(e) =>
                   setSettings((s) => ({ ...s, alertEmail: e.target.value }))

@@ -321,7 +321,7 @@ export const DEFAULT_STORE_SETTINGS: StorefrontSettings = {
     "We are performing brief scheduled maintenance. Order tracking remains online.",
   paystackFeeMode: "absorb",
   telegramChatId: "",
-  alertEmail: "support@rosedata.gh",
+  alertEmail: "roseakyaao@gmail.com",
   alertNewPaid: true,
   alertFailed: true,
   alertSecurity: true,

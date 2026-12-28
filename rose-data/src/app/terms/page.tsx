@@ -95,8 +95,8 @@ export default function TermsPage() {
               </h2>
               <p className="mt-1.5 tabular-slashed">
                 For order assistance, reach us daily between 07:00 – 23:00 GMT
-                at <span className="font-semibold">support@rosedata.gh</span> or{" "}
-                <span className="font-semibold">+233 24 000 0000</span>.
+                at <span className="font-semibold">roseakyaao@gmail.com</span> or{" "}
+                <span className="font-semibold">0537929263</span>.
               </p>
             </section>
           </div>
