@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -15,8 +15,8 @@ interface Position {
 }
 
 const STORAGE_KEY = "rose_support_fab_pos";
-const BUTTON_SIZE = 52;
-const MARGIN = 16;
+const BUTTON_SIZE = 44;
+const MARGIN = 14;
 
 function clampPosition(x: number, y: number): Position {
   if (typeof window === "undefined") return { x, y };
@@ -133,8 +133,8 @@ export function FloatingSupportButton() {
         <div
           role="dialog"
           aria-label="Rose Data Support"
-          className={`absolute w-72 rounded-3xl border border-[var(--border-soft)] bg-[var(--surface-card)] p-4 shadow-rose-sheet ${
-            openAbove ? "bottom-16" : "top-16"
+          className={`absolute w-64 rounded-3xl border border-[var(--border-soft)] bg-[var(--surface-card)]/95 p-3.5 shadow-rose-sheet backdrop-blur-md sm:w-72 sm:p-4 ${
+            openAbove ? "bottom-14" : "top-14"
           } ${openLeft ? "right-0" : "left-0"}`}
         >
           <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-3">
@@ -205,23 +205,23 @@ export function FloatingSupportButton() {
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         style={{ touchAction: "none" }}
-        className={`flex h-[52px] w-[52px] cursor-grab items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] active:cursor-grabbing ${
+        className={`flex h-10 w-10 cursor-grab items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] active:cursor-grabbing sm:h-11 sm:w-11 ${
           open
-            ? "bg-rose-cta-gradient text-white shadow-rose-button"
-            : "drop-shadow-[0_8px_18px_rgba(35,179,58,0.35)]"
+            ? "bg-rose-cta-gradient text-white opacity-100 shadow-rose-button"
+            : "opacity-80 drop-shadow-[0_6px_14px_rgba(35,179,58,0.28)] hover:opacity-100"
         } ${
-          dragging ? "scale-105" : "hover:scale-105"
-        } transition-transform duration-150`}
+          dragging ? "scale-105 opacity-100" : "hover:scale-105"
+        } transition-all duration-150`}
       >
         {open ? (
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4 sm:h-5 sm:w-5" />
         ) : (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src="/whatsapp.svg"
             alt=""
             draggable={false}
-            className="h-[52px] w-[52px] select-none"
+            className="h-10 w-10 select-none sm:h-11 sm:w-11"
           />
         )}
       </button>
