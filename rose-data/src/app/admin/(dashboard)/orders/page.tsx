@@ -425,7 +425,7 @@ export default function AdminOrdersPage() {
             setFromDate(e.target.value);
             setPage(1);
           }}
-          className="rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
+          className="min-w-0 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
         />
 
         <input
@@ -435,7 +435,7 @@ export default function AdminOrdersPage() {
             setToDate(e.target.value);
             setPage(1);
           }}
-          className="rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
+          className="min-w-0 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-medium text-[#2E1A22] tabular-slashed"
         />
       </div>
 

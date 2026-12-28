@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { Award, Search, Users, X } from "lucide-react";
@@ -87,8 +87,8 @@ export default function AdminCustomersPage() {
       </div>
 
       {/* Summary Strip */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:p-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+        <div className="min-w-0 rounded-2xl border border-[#F3DCE3] bg-white p-3.5 shadow-rose-card sm:p-4">
           <p className="text-[11px] font-semibold text-[#7A5965] sm:text-xs">
             Total Customers
           </p>
@@ -96,7 +96,7 @@ export default function AdminCustomersPage() {
             {customers.length}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/60 p-3.5 shadow-rose-card sm:p-4">
+        <div className="min-w-0 rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/60 p-3.5 shadow-rose-card sm:p-4">
           <p className="text-[11px] font-semibold text-[#065F46] sm:text-xs">
             Frequent &amp; VIP
           </p>
@@ -104,7 +104,7 @@ export default function AdminCustomersPage() {
             {frequentCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#F5C2D3] bg-[#FFF0F4]/60 p-3.5 shadow-rose-card sm:p-4">
+        <div className="col-span-2 min-w-0 rounded-2xl border border-[#F5C2D3] bg-[#FFF0F4]/60 p-3.5 shadow-rose-card sm:col-span-1 sm:p-4">
           <p className="text-[11px] font-semibold text-[#D64572] sm:text-xs">
             Total Spend
           </p>
@@ -127,7 +127,7 @@ export default function AdminCustomersPage() {
           />
         </div>
 
-        <div className="grid grid-cols-4 gap-1 rounded-2xl border border-[#F3DCE3] bg-white p-1 shadow-rose-card sm:inline-flex">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[#F3DCE3] bg-white p-1 shadow-rose-card sm:inline-flex">
           {(
             [
               { id: "all", label: "All" },

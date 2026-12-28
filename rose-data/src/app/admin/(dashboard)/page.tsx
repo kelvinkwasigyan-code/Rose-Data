@@ -156,7 +156,7 @@ export default function AdminOverviewPage() {
         <button
           type="button"
           onClick={() => setPaymentsOpen(true)}
-          className="flex flex-col justify-between rounded-2xl border border-[#F5C2D3] bg-gradient-to-br from-[#FFF1F5] via-[#FFE4ED] to-[#FCE7F3] p-3.5 text-left shadow-rose-card transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#D64572] sm:rounded-3xl sm:p-5"
+          className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#F5C2D3] bg-gradient-to-br from-[#FFF1F5] via-[#FFE4ED] to-[#FCE7F3] p-3.5 text-left shadow-rose-card transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#D64572] sm:rounded-3xl sm:p-5"
         >
           <div className="flex w-full items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#7A5965]">
@@ -177,7 +177,7 @@ export default function AdminOverviewPage() {
         </button>
 
         {/* 2. Stock Wallet */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#FCD34D]/80 bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7] to-[#FDE68A]/70 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#FCD34D]/80 bg-gradient-to-br from-[#FFFBEB] via-[#FEF3C7] to-[#FDE68A]/70 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#78350F]">
               Stock Wallet
@@ -199,7 +199,7 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* 3. Delivered Orders + Awaiting Pill */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#F8FAFC] via-[#EFF6FF] to-[#DBEAFE]/75 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#F8FAFC] via-[#EFF6FF] to-[#DBEAFE]/75 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#1E3A8A]">
               Delivered Orders
@@ -227,7 +227,7 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* 4. Storefront Profit */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[#6EE7B7] bg-gradient-to-br from-[#ECFDF5] via-[#D1FAE5]/85 to-[#A7F3D0]/65 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#6EE7B7] bg-gradient-to-br from-[#ECFDF5] via-[#D1FAE5]/85 to-[#A7F3D0]/65 p-3.5 shadow-rose-card sm:rounded-3xl sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#065F46]">
               Storefront Profit

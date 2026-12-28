@@ -257,7 +257,7 @@ export default function AdminBundlesPage() {
                   value={unlockPassword}
                   onChange={(e) => setUnlockPassword(e.target.value)}
                   placeholder="Admin password"
-                  className="rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2 text-xs font-medium text-[#2E1A22]"
+                  className="min-w-0 w-full rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2 text-xs font-medium text-[#2E1A22] sm:w-auto"
                 />
                 <button
                   type="submit"
@@ -578,7 +578,7 @@ export default function AdminBundlesPage() {
                 key={promo.id}
                 className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3DCE3] bg-white p-4 shadow-rose-card"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="font-mono text-base font-bold text-[#2E1A22] tabular-slashed">
                     {promo.code}
                   </p>
