@@ -7,6 +7,7 @@ import {
   type AuditLogEntry,
   type StorefrontSettings,
 } from "@/lib/admin-types";
+import { PushSubscribeButton } from "@/components/PushSubscribeButton";
 import AdminAuditPage from "../audit/page";
 import AdminSecurityPage from "../security/page";
 import AdminWebhooksPage from "../webhooks/page";
@@ -120,12 +121,15 @@ export default function AdminSettingsPage() {
           </p>
         </div>
 
-        {saved && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-1.5 text-xs font-semibold text-[#065F46]">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Settings saved
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <PushSubscribeButton role="admin" label="Admin Push" />
+          {saved && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-1.5 text-xs font-semibold text-[#065F46]">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Settings saved
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Settings Sub-Navigation (General, Webhooks, Audit, Security) */}

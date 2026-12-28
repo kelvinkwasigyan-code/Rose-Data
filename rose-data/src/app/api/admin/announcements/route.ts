@@ -5,6 +5,7 @@ import {
 } from "@/data/bundles";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { sendWebPushToRole } from "@/lib/web-push";
 
 export async function GET() {
   const supabase = getSupabaseAdmin();
@@ -81,6 +82,13 @@ export async function POST(request: Request) {
       );
     }
 
+    void sendWebPushToRole("all", {
+      title,
+      body: message,
+      url: "/",
+      tag: `announcement-${data.id as string}`,
+    });
+
     return NextResponse.json({
       announcement: {
         id: data.id as string,
@@ -91,6 +99,13 @@ export async function POST(request: Request) {
       },
     });
   }
+
+  void sendWebPushToRole("all", {
+    title,
+    body: message,
+    url: "/",
+    tag: `announcement-${Date.now()}`,
+  });
 
   return NextResponse.json({
     announcement: {

@@ -4,6 +4,7 @@ import { recordWebhookLog } from "@/lib/admin-store";
 import { sendResendAlert } from "@/lib/resend";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
+import { sendWebPushToRole } from "@/lib/web-push";
 
 interface BundleServerWebhookPayload {
   event?: string;
@@ -62,6 +63,12 @@ export async function POST(request: Request) {
     if (event === "order.delivered" || rawStatus === "delivered") {
       nextStatus = "delivered";
       deliveryText = "Delivered";
+      void sendWebPushToRole("customer", {
+        title: `Order ${trackingCode} Delivered`,
+        body: "Your data bundle has been delivered to your SIM.",
+        url: "/#tracker",
+        tag: `order-${trackingCode}`,
+      });
     } else if (event === "order.failed" || rawStatus === "failed") {
       nextStatus = "failed";
       deliveryText = payload.data?.failure_reason ?? "Delivery failed";
@@ -72,6 +79,19 @@ export async function POST(request: Request) {
       ];
       void sendTelegramAlert("failed", "Bundle Server Delivery Failed", failLines);
       void sendResendAlert("failed", "Bundle Server Delivery Failed", failLines);
+      void sendWebPushToRole("admin", {
+        title: `Order ${trackingCode} Failed`,
+        body: deliveryText,
+        url: "/orders",
+        tag: `order-${trackingCode}`,
+        icon: "/rose-admin-logo.jpg",
+      });
+      void sendWebPushToRole("customer", {
+        title: `Order ${trackingCode} Delayed`,
+        body: "We are reviewing your delivery and will update you shortly.",
+        url: "/#tracker",
+        tag: `order-${trackingCode}`,
+      });
     } else if (event === "order.processing" || rawStatus === "processing") {
       nextStatus = "processing";
       deliveryText = "Processing on carrier network";

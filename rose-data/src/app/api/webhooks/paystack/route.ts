@@ -6,6 +6,7 @@ import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { sendResendAlert } from "@/lib/resend";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
+import { sendWebPushToRole } from "@/lib/web-push";
 
 interface PaystackWebhookPayload {
   event?: string;
@@ -89,6 +90,19 @@ export async function POST(request: Request) {
       ];
       void sendTelegramAlert("new_paid", "New Paid Order", paidLines);
       void sendResendAlert("new_paid", "New Paid Order", paidLines);
+      void sendWebPushToRole("admin", {
+        title: `New Paid Order: ${trackingCode}`,
+        body: `${payload.data?.metadata?.network ?? "Data"} bundle for ${payload.data?.metadata?.recipient_phone ?? "customer"}`,
+        url: "/orders",
+        tag: `order-${trackingCode}`,
+        icon: "/rose-admin-logo.jpg",
+      });
+      void sendWebPushToRole("customer", {
+        title: `Order ${trackingCode} Confirmed`,
+        body: `Your ${payload.data?.metadata?.network ?? ""} bundle is being dispatched now.`,
+        url: "/#tracker",
+        tag: `order-${trackingCode}`,
+      });
     }
 
     if (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bell, CheckCheck, Megaphone, PackageCheck, X } from "lucide-react";
 import type { AdminAnnouncement, OrderNotification } from "@/data/bundles";
+import { PushSubscribeButton } from "./PushSubscribeButton";
 
 interface NotificationBarProps {
   isOpen: boolean;
@@ -137,6 +138,13 @@ export function NotificationBar({
               </span>
             )}
           </button>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-card)] px-3 py-2">
+          <span className="text-[11px] font-medium text-[var(--rose-muted)]">
+            Get instant order &amp; announcement alerts
+          </span>
+          <PushSubscribeButton role="customer" label="Push Alerts" />
         </div>
 
         {/* Tab Content */}
