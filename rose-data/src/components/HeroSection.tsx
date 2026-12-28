@@ -136,22 +136,22 @@ export function HeroSection({ bundles = [] }: { bundles?: DataBundle[] }) {
 
         {/* Right editorial showcase card */}
         <div className="min-w-0 max-w-full lg:col-span-5">
-          <div className="animate-rose-float bg-petal-card relative rounded-2xl border border-[var(--border-soft)] p-4 shadow-rose-card transition-shadow duration-300 hover:shadow-rose-card-hover sm:rounded-3xl sm:p-8">
-            <div className="flex items-center justify-between gap-2.5 border-b border-[var(--border-soft)] pb-3 sm:gap-3 sm:pb-4">
+          <div className="animate-rose-float bg-petal-card relative rounded-2xl border border-[var(--border-soft)] p-3 shadow-rose-card transition-shadow duration-300 hover:shadow-rose-card-hover sm:rounded-3xl sm:p-8">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-2.5 sm:gap-3 sm:pb-4">
               <div className="flex items-center gap-2 sm:gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--surface-tint)] text-[var(--rose-primary)] sm:h-10 sm:w-10 sm:rounded-2xl">
-                  <Wifi className="h-4 w-4 sm:h-5 sm:w-5" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--surface-tint)] text-[var(--rose-primary)] sm:h-10 sm:w-10 sm:rounded-2xl">
+                  <Wifi className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
                 </span>
                 <div>
                   <p className="text-xs font-semibold text-[var(--plum-text)] sm:text-sm">
                     Rose Express Dispatch
                   </p>
-                  <p className="text-xs font-medium text-[var(--rose-muted)]">
+                  <p className="hidden text-xs font-medium text-[var(--rose-muted)] sm:block">
                     Automated Ghana Top-Up
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-rose-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--rose-primary)] sm:gap-1.5 sm:px-3 sm:py-1">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-rose-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--rose-primary)] sm:gap-1.5 sm:px-3 sm:py-1 sm:text-xs">
                 <CheckCircle2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 Online
               </span>
@@ -165,36 +165,36 @@ export function HeroSection({ bundles = [] }: { bundles?: DataBundle[] }) {
                   : "opacity-100 translate-y-0"
               }`}
             >
-              <div className="mt-3.5 space-y-2 sm:mt-5 sm:space-y-3">
+              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-5 sm:grid-cols-1 sm:gap-3">
                 {activeSlide.items.map((item) => (
                   <div
                     key={item.network + item.volume}
-                    className="flex items-center justify-between rounded-xl border border-[var(--border-soft)] bg-[var(--bg-blush)] px-3 py-2 sm:rounded-2xl sm:px-4 sm:py-3"
+                    className="flex flex-col justify-between gap-1 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-blush)] px-2.5 py-2 sm:flex-row sm:items-center sm:rounded-2xl sm:px-4 sm:py-3"
                   >
-                    <div>
-                      <p className="text-xs font-semibold text-[var(--rose-muted)]">
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-semibold text-[var(--rose-muted)] sm:text-xs">
                         {item.network}
                       </p>
-                      <p className="font-sans text-base font-bold text-[var(--plum-text)] tabular-slashed sm:text-lg">
+                      <p className="truncate font-sans text-sm font-bold text-[var(--plum-text)] tabular-slashed sm:text-lg">
                         {item.volume}
                       </p>
                     </div>
-                    <span className="rounded-full bg-[var(--surface-card)] px-2.5 py-0.5 font-sans text-xs font-semibold text-[var(--rose-primary)] shadow-rose-card tabular-slashed sm:px-3 sm:py-1 sm:text-sm">
+                    <span className="w-fit rounded-full bg-[var(--surface-card)] px-2 py-0.5 font-sans text-[11px] font-semibold text-[var(--rose-primary)] shadow-rose-card tabular-slashed sm:px-3 sm:py-1 sm:text-sm">
                       {item.price}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <blockquote className="hanging-quote mt-3.5 min-h-[38px] border-l-2 border-[var(--rose-primary)]/40 pl-3 text-xs font-medium italic leading-relaxed text-[var(--rose-muted)] sm:mt-6 sm:min-h-[44px] sm:pl-4 sm:text-sm">
+              <blockquote className="hanging-quote mt-2.5 line-clamp-2 border-l-2 border-[var(--rose-primary)]/40 pl-2.5 text-[11px] font-medium italic leading-snug text-[var(--rose-muted)] sm:mt-6 sm:line-clamp-none sm:min-h-[44px] sm:pl-4 sm:text-sm sm:leading-relaxed">
                 {activeSlide.quote}
               </blockquote>
             </div>
 
-            <div className="mt-3.5 flex items-center justify-between gap-3 sm:mt-5">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--rose-muted)] sm:gap-2">
+            <div className="mt-2.5 flex items-center justify-between gap-2 sm:mt-5 sm:gap-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--rose-muted)] sm:gap-2 sm:text-xs">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--rose-primary)] sm:h-4 sm:w-4" />
-                <span>Every order includes a live RD tracking code.</span>
+                <span>Live RD tracking included.</span>
               </div>
 
               <div className="flex items-center gap-1.5" aria-label="Dispatch highlights">
