@@ -15,6 +15,7 @@ import {
   Radio,
   Settings,
   ShoppingBag,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -111,7 +112,7 @@ export function AdminShell({
     },
     { href: `${basePath}/bundles`, label: "Pricing", icon: Package },
     { href: `${basePath}/storefront`, label: "Storefront", icon: Radio },
-    { href: `${basePath}/settings`, label: "Settings", icon: Settings },
+    { href: `${basePath}/customers`, label: "Customers", icon: Users },
   ];
 
   const isActive = (href: string, exact?: boolean) => {
@@ -249,6 +250,13 @@ export function AdminShell({
         </div>
 
         <div className="space-y-2 border-t border-[#F3DCE3] pt-4">
+          <Link
+            href={`${basePath}/settings`}
+            className="flex items-center justify-center gap-2 rounded-xl border border-[#F3DCE3] bg-white px-3 py-2 text-xs font-semibold text-[#2E1A22] transition-colors hover:bg-[#FFF0F4] whitespace-nowrap"
+          >
+            <Settings className="h-3.5 w-3.5 shrink-0 text-[#D64572]" />
+            {!sidebarCollapsed && <span>Settings</span>}
+          </Link>
           <Link
             href="/"
             className="flex items-center justify-center gap-2 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-3 py-2 text-xs font-semibold text-[#2E1A22] transition-colors hover:bg-[#FFF0F4] whitespace-nowrap"
@@ -470,13 +478,22 @@ export function AdminShell({
                 })}
               </div>
 
+              <Link
+                href={`${basePath}/settings`}
+                onClick={() => setDrawerOpen(false)}
+                className="mt-2 flex w-full items-center gap-2 rounded-2xl border border-[#F3DCE3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#2E1A22] whitespace-nowrap"
+              >
+                <Settings className="h-4 w-4 text-[#D64572]" />
+                <span>Settings &amp; Security</span>
+              </Link>
+
               <button
                 type="button"
                 onClick={() => {
                   setDrawerOpen(false);
                   setAnnounceOpen(true);
                 }}
-                className="mt-4 flex w-full items-center gap-2 rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2.5 text-sm font-semibold text-[#2E1A22] whitespace-nowrap"
+                className="mt-2 flex w-full items-center gap-2 rounded-2xl border border-[#F3DCE3] bg-[#FFF7F9] px-3.5 py-2.5 text-sm font-semibold text-[#2E1A22] whitespace-nowrap"
               >
                 <Megaphone className="h-4 w-4 text-[#D64572]" />
                 <span>Broadcast Notice</span>

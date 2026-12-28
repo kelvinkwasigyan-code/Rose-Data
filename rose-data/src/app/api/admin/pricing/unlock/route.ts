@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import {
   ADMIN_PRICING_UNLOCK_COOKIE,
   createPricingUnlockToken,
