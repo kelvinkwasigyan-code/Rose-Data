@@ -355,7 +355,8 @@ body {
 
 .admin-theme-root.admin-dark .bg-white,
 .admin-theme-root.admin-dark .bg-white\/95,
-.admin-theme-root.admin-dark .bg-white\/90 {
+.admin-theme-root.admin-dark .bg-white\/90,
+.admin-theme-root.admin-dark .bg-white\/80 {
   background-color: color-mix(in srgb, var(--admin-accent, #D64572) 9%, #1E1118);
 }
 
@@ -470,6 +471,31 @@ body {
 .admin-theme-root.admin-dark .text-\[\#475569\],
 .admin-theme-root.admin-dark .text-\[\#64748B\] {
   color: #CBD5E1;
+}
+
+/* Dark-mode KPI gradient cards on Executive Dashboard */
+.admin-theme-root.admin-dark .from-\[\#FFF1F5\] {
+  background-image: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--admin-accent, #D64572) 18%, #24121B),
+    color-mix(in srgb, var(--admin-accent, #D64572) 10%, #190D13)
+  );
+  border-color: color-mix(in srgb, var(--admin-accent, #D64572) 38%, #3A1D2B);
+}
+
+.admin-theme-root.admin-dark .from-\[\#FFFBEB\] {
+  background-image: linear-gradient(to bottom right, #2E2311, #1F170B);
+  border-color: rgba(252, 211, 77, 0.35);
+}
+
+.admin-theme-root.admin-dark .from-\[\#F8FAFC\] {
+  background-image: linear-gradient(to bottom right, #14243D, #0F1A2C);
+  border-color: rgba(147, 197, 253, 0.32);
+}
+
+.admin-theme-root.admin-dark .from-\[\#ECFDF5\] {
+  background-image: linear-gradient(to bottom right, #112E24, #0B1F18);
+  border-color: rgba(110, 231, 183, 0.32);
 }
 
 @keyframes rose-splash-pop {
