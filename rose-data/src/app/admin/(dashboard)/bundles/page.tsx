@@ -365,7 +365,7 @@ export default function AdminBundlesPage() {
                   <th className="pb-3 pr-4">Volume</th>
                   <th className="pb-3 pr-4">Wholesale</th>
                   <th className="pb-3 pr-4">Selling</th>
-                  <th className="pb-3 pr-4">Profit Margin</th>
+                  <th className="pb-3 pr-4">Profit</th>
                   <th className="pb-3 pr-4">Stock</th>
                   <th className="pb-3 text-right">Remove</th>
                 </tr>
@@ -374,8 +374,6 @@ export default function AdminBundlesPage() {
                 {visibleBundles.map((b) => {
                   const netMeta = NETWORK_META[b.network];
                   const marginGhs = b.priceGhs - b.wholesaleCostGhs;
-                  const marginPct =
-                    b.priceGhs > 0 ? (marginGhs / b.priceGhs) * 100 : 0;
 
                   return (
                     <tr key={b.id}>
@@ -450,8 +448,12 @@ export default function AdminBundlesPage() {
                           </button>
                         )}
                       </td>
-                      <td className="py-3 pr-4 text-xs font-semibold text-[#059669] tabular-slashed">
-                        +GHS {marginGhs.toFixed(2)} ({marginPct.toFixed(0)}%)
+                      <td
+                        className={`py-3 pr-4 text-xs font-semibold tabular-slashed ${
+                          marginGhs >= 0 ? "text-[#059669]" : "text-[#DC2626]"
+                        }`}
+                      >
+                        {marginGhs >= 0 ? "+" : "-"}GHS {Math.abs(marginGhs).toFixed(2)}
                       </td>
                       <td className="py-3 pr-4">
                         <button
@@ -488,8 +490,6 @@ export default function AdminBundlesPage() {
             {visibleBundles.map((b) => {
               const netMeta = NETWORK_META[b.network];
               const marginGhs = b.priceGhs - b.wholesaleCostGhs;
-              const marginPct =
-                b.priceGhs > 0 ? (marginGhs / b.priceGhs) * 100 : 0;
 
               return (
                 <div
@@ -540,10 +540,14 @@ export default function AdminBundlesPage() {
                     </div>
                     <div>
                       <p className="text-[11px] font-medium text-[#7A5965]">
-                        Margin
+                        Profit
                       </p>
-                      <p className="font-semibold text-[#059669]">
-                        +{marginPct.toFixed(0)}%
+                      <p
+                        className={`font-semibold tabular-slashed ${
+                          marginGhs >= 0 ? "text-[#059669]" : "text-[#DC2626]"
+                        }`}
+                      >
+                        {marginGhs >= 0 ? "+" : "-"}GHS {Math.abs(marginGhs).toFixed(2)}
                       </p>
                     </div>
                   </div>
