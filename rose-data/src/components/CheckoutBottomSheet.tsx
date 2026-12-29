@@ -306,10 +306,16 @@ export function CheckoutBottomSheet({
 
         {confirmedOrder ? (
           /* Confirmation State */
-          <div className="mt-6 space-y-5">
+          <div className="rose-modal-pop mt-6 space-y-5">
             <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-card)] p-5 text-center shadow-rose-card">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-rose-soft)] text-[var(--rose-primary)]">
-                <CheckCircle2 className="h-6 w-6" />
+              <div className="relative mx-auto flex h-12 w-12 items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className="rose-check-ring pointer-events-none absolute inset-0 rounded-full bg-[var(--rose-primary)]/30"
+                />
+                <div className="rose-check-pop relative flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-rose-soft)] text-[var(--rose-primary)]">
+                  <CheckCircle2 className="h-6 w-6" />
+                </div>
               </div>
               <p className="mt-3 text-base font-bold text-[var(--plum-text)]">
                 Payment Successful via {confirmedOrder.paymentMethod}
