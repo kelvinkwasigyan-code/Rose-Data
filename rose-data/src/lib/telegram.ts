@@ -6,6 +6,13 @@ export type TelegramAlertCategory =
   | "security"
   | "low_stock";
 
+const CATEGORY_EMOJI: Record<TelegramAlertCategory, string> = {
+  new_paid: "✅",
+  failed: "❌",
+  security: "🔐",
+  low_stock: "⚠️",
+};
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -50,7 +57,7 @@ export async function sendTelegramAlert(
     }
 
     const body = [
-      `<b>Rose Data • ${escapeHtml(title)}</b>`,
+      `🌹 <b>Rose Data</b> • ${CATEGORY_EMOJI[category]} <b>${escapeHtml(title)}</b>`,
       ...lines.map((line) => escapeHtml(line)),
     ].join("\n");
 
