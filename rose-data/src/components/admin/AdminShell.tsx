@@ -12,10 +12,12 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  Moon,
   Package,
   Radio,
   Settings,
   ShoppingBag,
+  Sun,
   Users,
   X,
 } from "lucide-react";
@@ -55,6 +57,7 @@ export function AdminShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [idleLocked, setIdleLocked] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
   const [profile, setProfile] = useState<AdminProfileState>(DEFAULT_PROFILE);
   const [badges, setBadges] = useState<NavBadges>({
     totalOrders: 0,
@@ -72,6 +75,9 @@ export function AdminShell({
             displayName: parsed.displayName || DEFAULT_PROFILE.displayName,
             avatarColor: parsed.avatarColor || DEFAULT_PROFILE.avatarColor,
           });
+        }
+        if (localStorage.getItem("rose_admin_dark_mode") === "1") {
+          setDarkMode(true);
         }
       } catch {
         // Ignore storage errors
@@ -254,6 +260,18 @@ export function AdminShell({
     }
   };
 
+  const toggleDarkMode = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("rose_admin_dark_mode", next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const initials = (profile.displayName || actorEmail || "R")
     .slice(0, 2)
     .toUpperCase();
@@ -263,7 +281,7 @@ export function AdminShell({
       style={
         { "--admin-accent": profile.avatarColor } as React.CSSProperties
       }
-      className="admin-theme-root flex min-h-svh w-full overflow-x-clip bg-[#FFF7F9] text-[#2E1A22]"
+      className={`admin-theme-root ${darkMode ? "admin-dark" : ""} flex min-h-svh w-full overflow-x-clip bg-[#FFF7F9] text-[#2E1A22] transition-colors duration-200`}
     >
       {/* Desktop Collapsible Sidebar */}
       <aside
@@ -404,6 +422,20 @@ export function AdminShell({
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+                aria-pressed={darkMode}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#F3DCE3] bg-[#FFF7F9] text-[#2E1A22] transition-colors hover:bg-[#FFF0F4]"
+              >
+                {darkMode ? (
+                  <Sun className="h-4 w-4 text-[#D64572]" />
+                ) : (
+                  <Moon className="h-4 w-4 text-[#D64572]" />
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => setProfileOpen(true)}

@@ -337,6 +337,84 @@ body {
   box-shadow: 0 20px 44px -10px color-mix(in srgb, var(--admin-accent, #D64572) 24%, transparent);
 }
 
+/* Admin Portal Dark Mode */
+.admin-theme-root.admin-dark,
+.admin-theme-root.admin-dark.bg-\[\#FFF7F9\] {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 10%, #140B10);
+  background-image:
+    radial-gradient(
+      circle at 12% 8%,
+      color-mix(in srgb, var(--admin-accent, #D64572) 18%, #140B10) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 88% 85%,
+      color-mix(in srgb, var(--admin-accent, #D64572) 14%, #140B10) 0%,
+      transparent 52%
+    );
+  color: #FDF2F6;
+}
+
+.admin-theme-root.admin-dark .bg-white,
+.admin-theme-root.admin-dark .bg-white\/95,
+.admin-theme-root.admin-dark .bg-white\/90 {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 9%, #1E1118);
+}
+
+.admin-theme-root.admin-dark .bg-\[\#FFF7F9\],
+.admin-theme-root.admin-dark .bg-\[\#FFF7F9\]\/80 {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 12%, #170C12);
+}
+
+.admin-theme-root.admin-dark .hover\:bg-\[\#FFF7F9\]:hover {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 16%, #1B0F15);
+}
+
+.admin-theme-root.admin-dark .bg-\[\#FFF0F4\],
+.admin-theme-root.admin-dark .hover\:bg-\[\#FFF0F4\]:hover {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 20%, #1D1017);
+}
+
+.admin-theme-root.admin-dark .bg-\[\#FCE4EE\] {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 26%, #1D1017);
+}
+
+.admin-theme-root.admin-dark .border-\[\#F3DCE3\],
+.admin-theme-root.admin-dark .border-\[\#F3DCE3\]\/70 {
+  border-color: color-mix(in srgb, var(--admin-accent, #D64572) 28%, #2E1A24);
+}
+
+.admin-theme-root.admin-dark .divide-\[\#F3DCE3\]\/70 > :not(:last-child) {
+  border-color: color-mix(in srgb, var(--admin-accent, #D64572) 22%, #2E1A24);
+}
+
+.admin-theme-root.admin-dark .text-\[\#2E1A22\],
+.admin-theme-root.admin-dark .hover\:text-\[\#2E1A22\]:hover {
+  color: #FDF2F6;
+}
+
+.admin-theme-root.admin-dark .text-\[\#7A5965\] {
+  color: #CFAAB8;
+}
+
+.admin-theme-root.admin-dark .text-\[\#D64572\] {
+  color: color-mix(in srgb, var(--admin-accent, #D64572) 78%, white);
+}
+
+.admin-theme-root.admin-dark .ring-\[\#F3DCE3\] {
+  --tw-ring-color: color-mix(in srgb, var(--admin-accent, #D64572) 32%, #2E1A24);
+}
+
+.admin-theme-root.admin-dark .shadow-rose-card {
+  box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.45);
+}
+
+.admin-theme-root.admin-dark input,
+.admin-theme-root.admin-dark select,
+.admin-theme-root.admin-dark textarea {
+  color: #FDF2F6;
+}
+
 @keyframes rose-splash-pop {
   0% {
     opacity: 0;
