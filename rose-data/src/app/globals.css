@@ -290,33 +290,47 @@ body {
   accent-color: var(--admin-accent, #D64572);
 }
 
-.admin-theme-root.bg-\[\#FFF7F9\],
+.admin-theme-root.bg-\[\#FFF7F9\] {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 11%, white);
+  background-image:
+    radial-gradient(
+      circle at 12% 8%,
+      color-mix(in srgb, var(--admin-accent, #D64572) 18%, white) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 88% 85%,
+      color-mix(in srgb, var(--admin-accent, #D64572) 16%, white) 0%,
+      transparent 52%
+    );
+}
+
 .admin-theme-root .bg-\[\#FFF7F9\] {
-  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 5%, white);
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 9%, white);
 }
 
 .admin-theme-root .hover\:bg-\[\#FFF7F9\]:hover {
-  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 6%, white);
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 12%, white);
 }
 
 .admin-theme-root .bg-\[\#FFF0F4\] {
-  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 10%, white);
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 16%, white);
 }
 
 .admin-theme-root .hover\:bg-\[\#FFF0F4\]:hover {
-  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 11%, white);
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 18%, white);
 }
 
 .admin-theme-root .bg-\[\#FCE4EE\] {
-  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 14%, white);
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 22%, white);
 }
 
 .admin-theme-root .border-\[\#F3DCE3\] {
-  border-color: color-mix(in srgb, var(--admin-accent, #D64572) 20%, white);
+  border-color: color-mix(in srgb, var(--admin-accent, #D64572) 28%, white);
 }
 
 .admin-theme-root .shadow-rose-card {
-  box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--admin-accent, #D64572) 14%, transparent);
+  box-shadow: 0 10px 26px -6px color-mix(in srgb, var(--admin-accent, #D64572) 20%, transparent);
 }
 
 .admin-theme-root .shadow-rose-sheet {
