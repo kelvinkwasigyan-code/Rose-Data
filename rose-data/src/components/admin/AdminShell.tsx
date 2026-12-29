@@ -57,6 +57,7 @@ export function AdminShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [idleLocked, setIdleLocked] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [profile, setProfile] = useState<AdminProfileState>(DEFAULT_PROFILE);
   const [badges, setBadges] = useState<NavBadges>({
@@ -122,6 +123,7 @@ export function AdminShell({
       }
       try {
         localStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem("rose_admin_verified");
       } catch {
         // Ignore storage errors
       }
@@ -131,6 +133,13 @@ export function AdminShell({
     };
 
     try {
+      if (sessionStorage.getItem("rose_admin_verified") !== "1") {
+        localStorage.removeItem(STORAGE_KEY);
+        void fetch("/api/admin/auth", { method: "DELETE" }).finally(() => {
+          window.location.replace(`${basePath}/login`);
+        });
+        return;
+      }
       const saved = Number(localStorage.getItem(STORAGE_KEY) || "0");
       if (saved > 0 && now - saved >= IDLE_TIMEOUT_MS) {
         const t = window.setTimeout(triggerIdleLockOrLogout, 0);
@@ -140,6 +149,8 @@ export function AdminShell({
     } catch {
       // Ignore storage errors
     }
+
+    const readyTimer = window.setTimeout(() => setSessionReady(true), 0);
 
     lastActivityRef.current = now;
     lastHeartbeatRef.current = now;
@@ -204,6 +215,7 @@ export function AdminShell({
     const interval = window.setInterval(checkIdle, 15_000);
 
     return () => {
+      window.clearTimeout(readyTimer);
       for (const ev of events) {
         window.removeEventListener(ev, recordActivity);
       }
@@ -281,6 +293,14 @@ export function AdminShell({
   const initials = (profile.displayName || actorEmail || "R")
     .slice(0, 2)
     .toUpperCase();
+
+  if (!sessionReady) {
+    return (
+      <div className="flex min-h-svh w-full items-center justify-center bg-[#FFF7F9] text-sm font-medium text-[#7A5965]">
+        Verifying admin session...
+      </div>
+    );
+  }
 
   return (
     <div

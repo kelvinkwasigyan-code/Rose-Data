@@ -91,14 +91,12 @@ export async function POST(request: Request) {
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
         path: "/",
-        maxAge: 60 * 60 * 4,
       });
       response.cookies.set(ADMIN_LAST_ACTIVE_COOKIE, String(Date.now()), {
         httpOnly: true,
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
         path: "/",
-        maxAge: 60 * 60 * 4,
       });
       return response;
     }
@@ -161,14 +159,12 @@ export async function POST(request: Request) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 4,
   });
   response.cookies.set(ADMIN_LAST_ACTIVE_COOKIE, String(Date.now()), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 4,
   });
 
   return response;
@@ -185,7 +181,6 @@ export async function PATCH() {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 4,
   });
   return response;
 }

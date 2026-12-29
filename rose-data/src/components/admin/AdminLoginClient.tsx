@@ -34,6 +34,7 @@ export function AdminLoginClient({ adminBasePath }: { adminBasePath: string }) {
       }
       try {
         localStorage.setItem("rose_admin_last_active", String(Date.now()));
+        sessionStorage.setItem("rose_admin_verified", "1");
       } catch {
         // Ignore storage errors
       }

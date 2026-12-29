@@ -44,6 +44,7 @@ export function AdminPinLockScreen({
 
       try {
         localStorage.setItem("rose_admin_last_active", String(Date.now()));
+        sessionStorage.setItem("rose_admin_verified", "1");
       } catch {
         // Ignore storage errors
       }
@@ -63,6 +64,7 @@ export function AdminPinLockScreen({
   const handleFullSignOut = async () => {
     try {
       localStorage.removeItem("rose_admin_last_active");
+      sessionStorage.removeItem("rose_admin_verified");
     } catch {
       // Ignore storage errors
     }
