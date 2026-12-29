@@ -168,7 +168,7 @@ export function BundleGridSection({
                     onSelectBundle(bundle);
                   }
                 }}
-                className={`group relative flex min-w-0 max-w-full cursor-pointer flex-col justify-between rounded-2xl border p-3 shadow-rose-card transition-transform duration-200 hover:-translate-y-1 hover:shadow-rose-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] sm:p-5 ${meta.cardSurface} ${meta.cardBorder}`}
+                className={`group relative flex min-w-0 max-w-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border p-3 shadow-rose-card transition-transform duration-200 hover:-translate-y-1 hover:shadow-rose-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] sm:p-5 ${meta.cardSurface} ${meta.cardBorder}`}
               >
                 <div>
                   {/* Top row: network badge + validity badge */}
@@ -197,11 +197,11 @@ export function BundleGridSection({
                   </div>
 
                   {/* Volume & Tagline */}
-                  <div className="mt-2.5 sm:mt-3">
-                    <h3 className="font-sans text-lg font-bold tracking-tight text-[var(--plum-text)] tabular-slashed sm:text-2xl">
+                  <div className="mt-2.5 min-w-0 sm:mt-3">
+                    <h3 className="font-sans text-lg font-bold tracking-tight text-[var(--plum-text)] tabular-slashed break-words sm:text-2xl">
                       {bundle.volume}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs font-medium leading-snug text-[var(--rose-muted)]">
+                    <p className="mt-1 line-clamp-2 break-words text-xs font-medium leading-snug text-[var(--rose-muted)]">
                       {bundle.tagline}
                     </p>
                   </div>
