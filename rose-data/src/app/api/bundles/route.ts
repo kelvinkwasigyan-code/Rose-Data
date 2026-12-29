@@ -17,8 +17,15 @@ export async function GET() {
       popular: b.popular,
     }));
 
-  return NextResponse.json({
-    bundles,
-    source: isBundleServerConfigured() ? "bundleserver+catalog" : "catalog",
-  });
+  return NextResponse.json(
+    {
+      bundles,
+      source: isBundleServerConfigured() ? "bundleserver+catalog" : "catalog",
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, max-age=0",
+      },
+    }
+  );
 }

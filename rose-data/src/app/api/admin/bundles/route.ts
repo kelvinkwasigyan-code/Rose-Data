@@ -15,7 +15,10 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
   const bundles = await getAdminBundles();
-  return NextResponse.json({ bundles });
+  return NextResponse.json(
+    { bundles },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }
 
 export async function POST(request: Request) {

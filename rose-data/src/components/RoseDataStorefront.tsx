@@ -93,7 +93,7 @@ export function RoseDataStorefront() {
 
   useEffect(() => {
     const syncStorefrontFeeds = () => {
-      fetch("/api/bundles")
+      fetch("/api/bundles", { cache: "no-store" })
         .then((res) => res.json())
         .then((data: { bundles?: DataBundle[] }) => {
           if (Array.isArray(data.bundles) && data.bundles.length > 0) {
