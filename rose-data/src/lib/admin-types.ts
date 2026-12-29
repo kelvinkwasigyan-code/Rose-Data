@@ -315,7 +315,7 @@ export const MOCK_PROMO_CODES: PromoCode[] = [
 
 export const DEFAULT_STORE_SETTINGS: StorefrontSettings = {
   marqueeText:
-    "Instant delivery on most orders • MTN, Telecel & AT non-expiry bundles • Pay easily with MoMo or Paystack • Live RD tracking with every purchase • Automated top-ups 24/7",
+    "Instant delivery on most orders • MTN, Telecel & AT 90-day bundles • Pay easily with Paystack • Live RD tracking with every purchase • Automated top-ups 24/7",
   marqueeEnabled: true,
   maintenanceMode: false,
   maintenanceMessage:
