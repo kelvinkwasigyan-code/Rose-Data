@@ -85,6 +85,9 @@ export function RoseDataStorefront() {
   const [marqueeEnabled, setMarqueeEnabled] = useState(true);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [maintenanceMessage, setMaintenanceMessage] = useState("");
+  const [paystackFeeMode, setPaystackFeeMode] = useState<
+    "absorb" | "pass_to_customer"
+  >("absorb");
 
   useEffect(() => {
     const syncStorefrontFeeds = () => {
@@ -123,6 +126,7 @@ export function RoseDataStorefront() {
               marqueeEnabled?: boolean;
               maintenanceMode?: boolean;
               maintenanceMessage?: string;
+              paystackFeeMode?: "absorb" | "pass_to_customer";
             } | null
           ) => {
             if (!data) return;
@@ -133,6 +137,8 @@ export function RoseDataStorefront() {
               setMaintenanceMode(data.maintenanceMode);
             if (data.maintenanceMessage !== undefined)
               setMaintenanceMessage(data.maintenanceMessage);
+            if (data.paystackFeeMode !== undefined)
+              setPaystackFeeMode(data.paystackFeeMode);
           }
         )
         .catch(() => {});
@@ -310,6 +316,7 @@ export function RoseDataStorefront() {
           key={selectedBundle.id}
           bundle={selectedBundle}
           networkStatus={networkStatuses[selectedBundle.network]}
+          paystackFeeMode={paystackFeeMode}
           onClose={() => setSelectedBundle(null)}
           onOrderCreated={handleOrderCreated}
           onTrackOrder={handleTrackFromCheckout}

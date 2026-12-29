@@ -11,7 +11,11 @@ import {
   fetchAvailableBundles,
   isBundleServerConfigured,
 } from "@/lib/bundle-server";
-import { getStoreSettings } from "@/lib/admin-store";
+import {
+  getStoreSettings,
+  incrementPromoUsage,
+  validatePromoCode,
+} from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
@@ -23,6 +27,7 @@ interface CheckoutRequestBody {
   email?: string;
   recipient_name?: string;
   gift_note?: string;
+  promo_code?: string;
 }
 
 const GHANA_PHONE_REGEX = /^0[235][0-9]{8}$/;
@@ -106,6 +111,23 @@ export async function POST(request: Request) {
     );
   }
 
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data: netRow } = await supabase
+      .from("network_statuses")
+      .select("status")
+      .eq("network", bundle.network)
+      .maybeSingle();
+    if (netRow?.status === "Paused") {
+      return NextResponse.json(
+        {
+          error: `${bundle.network} bundles are temporarily paused. Please try again later.`,
+        },
+        { status: 503 }
+      );
+    }
+  }
+
   const recipientPhone = (body.recipient_phone ?? "").replace(/\D/g, "");
   if (!GHANA_PHONE_REGEX.test(recipientPhone)) {
     return NextResponse.json(
@@ -136,6 +158,23 @@ export async function POST(request: Request) {
   const recipientName = body.recipient_name?.trim().slice(0, 60) || undefined;
   const giftNote = body.gift_note?.trim().slice(0, 140) || undefined;
 
+  let finalPriceGhs = bundle.priceGhs;
+  let appliedPromoId: string | null = null;
+  let appliedPromoCode: string | undefined;
+
+  if (body.promo_code?.trim()) {
+    const promoCheck = await validatePromoCode(body.promo_code, bundle.priceGhs);
+    if (!promoCheck.valid || !promoCheck.promo) {
+      return NextResponse.json(
+        { error: promoCheck.error ?? "Invalid promo code." },
+        { status: 400 }
+      );
+    }
+    finalPriceGhs = promoCheck.finalPriceGhs;
+    appliedPromoId = promoCheck.promo.id;
+    appliedPromoCode = promoCheck.promo.code;
+  }
+
   const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
   const isImmediateConfirm = !paystackSecretKey || paymentMethod === "Wallet";
 
@@ -143,7 +182,7 @@ export async function POST(request: Request) {
     trackingCode,
     network: bundle.network,
     bundleVolume: bundle.volume,
-    priceGhs: bundle.priceGhs,
+    priceGhs: finalPriceGhs,
     phoneNumber: recipientPhone,
     paymentMethod,
     status: isImmediateConfirm ? "confirmed" : "placed",
@@ -160,11 +199,11 @@ export async function POST(request: Request) {
     bundle_id: bundle.id,
     recipient_phone: recipientPhone,
     tracking_code: trackingCode,
+    ...(appliedPromoCode ? { promo_code: appliedPromoCode } : {}),
     ...(recipientName ? { recipient_name: recipientName } : {}),
     ...(giftNote ? { gift_note: giftNote } : {}),
   };
 
-  const supabase = getSupabaseAdmin();
   let paymentReference = trackingCode;
 
   if (isImmediateConfirm) {
@@ -175,7 +214,7 @@ export async function POST(request: Request) {
         bundle_id: bundle.id,
         bundle_volume: bundle.volume,
         wholesale_cost_ghs: bundle.wholesaleCostGhs ?? 0,
-        price_ghs: bundle.priceGhs,
+        price_ghs: finalPriceGhs,
         recipient_phone: recipientPhone,
         recipient_name: recipientName ?? null,
         gift_note: giftNote ?? null,
@@ -184,6 +223,9 @@ export async function POST(request: Request) {
         status: order.status,
         estimated_delivery: order.estimatedDelivery,
       });
+    }
+    if (appliedPromoId) {
+      await incrementPromoUsage(appliedPromoId);
     }
 
     if (isBundleServerConfigured()) {
@@ -221,8 +263,8 @@ export async function POST(request: Request) {
   paymentReference = `${trackingCode}-${Date.now()}`;
   const chargeAmountGhs =
     settings.paystackFeeMode === "pass_to_customer"
-      ? Number((bundle.priceGhs / (1 - 0.0195)).toFixed(2))
-      : bundle.priceGhs;
+      ? Number((finalPriceGhs / (1 - 0.0195)).toFixed(2))
+      : finalPriceGhs;
 
   const paystackRes = await fetch(
     "https://api.paystack.co/transaction/initialize",
@@ -279,7 +321,7 @@ export async function POST(request: Request) {
       bundle_id: bundle.id,
       bundle_volume: bundle.volume,
       wholesale_cost_ghs: bundle.wholesaleCostGhs ?? 0,
-      price_ghs: bundle.priceGhs,
+      price_ghs: finalPriceGhs,
       recipient_phone: recipientPhone,
       recipient_name: recipientName ?? null,
       gift_note: giftNote ?? null,
@@ -288,6 +330,9 @@ export async function POST(request: Request) {
       status: "placed",
       estimated_delivery: order.estimatedDelivery,
     });
+  }
+  if (appliedPromoId) {
+    await incrementPromoUsage(appliedPromoId);
   }
 
   return NextResponse.json({

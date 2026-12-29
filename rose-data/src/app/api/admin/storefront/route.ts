@@ -36,6 +36,7 @@ export async function GET() {
     marqueeEnabled: settings.marqueeEnabled,
     maintenanceMode: settings.maintenanceMode,
     maintenanceMessage: settings.maintenanceMessage,
+    paystackFeeMode: settings.paystackFeeMode,
     networkStatuses,
   });
 }

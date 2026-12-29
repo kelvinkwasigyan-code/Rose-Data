@@ -25,6 +25,7 @@ import {
 interface CheckoutBottomSheetProps {
   bundle: DataBundle | null;
   networkStatus: NetworkSpeedStatus;
+  paystackFeeMode?: "absorb" | "pass_to_customer";
   onClose: () => void;
   onOrderCreated: (order: OrderRecord) => void;
   onTrackOrder: (trackingCode: string) => void;
@@ -41,6 +42,7 @@ const ROSE_GIFT_NOTES = [
 export function CheckoutBottomSheet({
   bundle,
   networkStatus,
+  paystackFeeMode = "absorb",
   onClose,
   onOrderCreated,
   onTrackOrder,
@@ -50,6 +52,14 @@ export function CheckoutBottomSheet({
   const [isGift, setIsGift] = useState(false);
   const [recipientName, setRecipientName] = useState("");
   const [giftNote, setGiftNote] = useState("");
+  const [promoInput, setPromoInput] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    discountGhs: number;
+    finalPriceGhs: number;
+  } | null>(null);
   const [touched, setTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -87,11 +97,59 @@ export function CheckoutBottomSheet({
     !isNetworkMismatch &&
     !isUnknownPrefix;
 
+  const isPaused = networkStatus === "Paused";
+  const subtotalGhs = appliedPromo
+    ? appliedPromo.finalPriceGhs
+    : bundle?.priceGhs ?? 0;
+  const totalToPayGhs =
+    paystackFeeMode === "pass_to_customer"
+      ? Number((subtotalGhs / (1 - 0.0195)).toFixed(2))
+      : subtotalGhs;
+  const paystackFeeGhs = Number(
+    Math.max(0, totalToPayGhs - subtotalGhs).toFixed(2)
+  );
+
+  const handleApplyPromo = async () => {
+    if (!bundle || !promoInput.trim() || promoBusy) return;
+    setPromoBusy(true);
+    setPromoError(null);
+    try {
+      const res = await fetch("/api/promos/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: promoInput.trim(),
+          priceGhs: bundle.priceGhs,
+        }),
+      });
+      const json = (await res.json()) as {
+        valid?: boolean;
+        code?: string;
+        discountGhs?: number;
+        finalPriceGhs?: number;
+        error?: string;
+      };
+      if (!res.ok || !json.valid || !json.code) {
+        setPromoError(json.error ?? "Invalid promo code.");
+        return;
+      }
+      setAppliedPromo({
+        code: json.code,
+        discountGhs: Number(json.discountGhs ?? 0),
+        finalPriceGhs: Number(json.finalPriceGhs ?? bundle.priceGhs),
+      });
+    } catch {
+      setPromoError("Could not validate promo code.");
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
     setSubmitError(null);
-    if (!bundle || !isPhoneValid || isSubmitting) return;
+    if (!bundle || !isPhoneValid || isSubmitting || isPaused) return;
 
     setIsSubmitting(true);
     try {
@@ -103,6 +161,7 @@ export function CheckoutBottomSheet({
           bundle_id: bundle.id,
           recipient_phone: sanitizedPhone,
           payment_method: paymentMethod,
+          ...(appliedPromo ? { promo_code: appliedPromo.code } : {}),
           ...(isGift && recipientName.trim()
             ? { recipient_name: recipientName.trim() }
             : {}),
@@ -514,6 +573,85 @@ export function CheckoutBottomSheet({
               )}
             </div>
 
+            {/* Promo Code & Fee Summary */}
+            <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  aria-label="Promo code"
+                  placeholder="Promo code (optional)"
+                  disabled={Boolean(appliedPromo)}
+                  value={appliedPromo ? appliedPromo.code : promoInput}
+                  onChange={(e) => {
+                    setPromoInput(e.target.value.toUpperCase());
+                    setPromoError(null);
+                  }}
+                  className="min-w-0 flex-1 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-blush)] px-3 py-2 text-xs font-semibold uppercase text-[var(--plum-text)] placeholder:normal-case placeholder:font-normal placeholder:text-[var(--rose-muted)]/60 slashed-zero"
+                />
+                {appliedPromo ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedPromo(null);
+                      setPromoInput("");
+                    }}
+                    className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface-tint)] px-3 py-2 text-xs font-semibold text-[#B91C1C] whitespace-nowrap"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={promoBusy || !promoInput.trim()}
+                    onClick={() => void handleApplyPromo()}
+                    className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface-tint)] px-3.5 py-2 text-xs font-semibold text-[var(--rose-primary)] disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {promoBusy ? "..." : "Apply"}
+                  </button>
+                )}
+              </div>
+
+              {promoError && (
+                <p className="text-[11px] font-semibold text-[#E04875]">
+                  {promoError}
+                </p>
+              )}
+
+              {(appliedPromo || paystackFeeMode === "pass_to_customer") && (
+                <div className="space-y-1 border-t border-[var(--border-soft)]/70 pt-2 text-xs tabular-slashed">
+                  <div className="flex items-center justify-between text-[var(--rose-muted)]">
+                    <span>Bundle price</span>
+                    <span>GHS {bundle.priceGhs.toFixed(2)}</span>
+                  </div>
+                  {appliedPromo && (
+                    <div className="flex items-center justify-between font-semibold text-[#065F46]">
+                      <span>Promo ({appliedPromo.code})</span>
+                      <span>-GHS {appliedPromo.discountGhs.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {paystackFeeMode === "pass_to_customer" && (
+                    <div className="flex items-center justify-between text-[var(--rose-muted)]">
+                      <span>Paystack fee (1.95%)</span>
+                      <span>GHS {paystackFeeGhs.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between font-bold text-[var(--plum-text)]">
+                    <span>Total to pay</span>
+                    <span>GHS {totalToPayGhs.toFixed(2)}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {isPaused && (
+              <p
+                role="alert"
+                className="rounded-2xl border border-[#FCA5A5] bg-[#FEE2E2]/60 px-4 py-2.5 text-xs font-semibold text-[#B91C1C]"
+              >
+                {bundle.network} bundles are currently paused. Please check back shortly.
+              </p>
+            )}
+
             {submitError && (
               <p
                 role="alert"
@@ -525,17 +663,19 @@ export function CheckoutBottomSheet({
 
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-rose-cta-gradient px-6 py-3 text-sm font-semibold text-white shadow-rose-button transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572] whitespace-nowrap slashed-zero"
+              disabled={isSubmitting || isPaused}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-rose-cta-gradient px-6 py-3 text-sm font-semibold text-white shadow-rose-button transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D64572] whitespace-nowrap slashed-zero"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Redirecting to Paystack...</span>
                 </>
+              ) : isPaused ? (
+                <span>{bundle.network} Temporarily Paused</span>
               ) : (
                 <span>
-                  Pay GHS {bundle.priceGhs.toFixed(2)} via Paystack
+                  Pay GHS {totalToPayGhs.toFixed(2)} via Paystack
                 </span>
               )}
             </button>

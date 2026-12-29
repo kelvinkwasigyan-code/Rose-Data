@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import {
   ADMIN_LAST_ACTIVE_COOKIE,
   getAdminSession,

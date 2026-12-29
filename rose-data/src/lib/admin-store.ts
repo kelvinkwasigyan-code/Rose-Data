@@ -488,6 +488,103 @@ export async function deletePromoCode(id: string): Promise<void> {
   }
 }
 
+export async function validatePromoCode(
+  rawCode: string,
+  basePriceGhs: number
+): Promise<{
+  valid: boolean;
+  promo?: PromoCode;
+  discountGhs: number;
+  finalPriceGhs: number;
+  error?: string;
+}> {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) {
+    return {
+      valid: false,
+      discountGhs: 0,
+      finalPriceGhs: basePriceGhs,
+      error: "Enter a promo code.",
+    };
+  }
+
+  const promos = await getPromoCodes();
+  const match = promos.find((p) => p.code.toUpperCase() === code);
+  if (!match || !match.active) {
+    return {
+      valid: false,
+      discountGhs: 0,
+      finalPriceGhs: basePriceGhs,
+      error: "Invalid or inactive promo code.",
+    };
+  }
+
+  if (match.expiresAt) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (match.expiresAt < today) {
+      return {
+        valid: false,
+        discountGhs: 0,
+        finalPriceGhs: basePriceGhs,
+        error: "This promo code has expired.",
+      };
+    }
+  }
+
+  if (match.usageLimit !== null && match.usedCount >= match.usageLimit) {
+    return {
+      valid: false,
+      discountGhs: 0,
+      finalPriceGhs: basePriceGhs,
+      error: "This promo code has reached its usage limit.",
+    };
+  }
+
+  const rawDiscount =
+    match.discountType === "percent"
+      ? (basePriceGhs * match.discountValue) / 100
+      : match.discountValue;
+  const discountGhs = Math.min(
+    Math.max(0, Number(rawDiscount.toFixed(2))),
+    Math.max(0, Number((basePriceGhs - 1).toFixed(2)))
+  );
+  const finalPriceGhs = Number(Math.max(1, basePriceGhs - discountGhs).toFixed(2));
+
+  return {
+    valid: true,
+    promo: match,
+    discountGhs,
+    finalPriceGhs,
+  };
+}
+
+export async function incrementPromoUsage(id: string): Promise<void> {
+  let nextCount = 1;
+  memoryPromos = memoryPromos.map((p) => {
+    if (p.id === id) {
+      nextCount = p.usedCount + 1;
+      return { ...p, usedCount: nextCount };
+    }
+    return p;
+  });
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data } = await supabase
+      .from("promo_codes")
+      .select("used_count")
+      .eq("id", id)
+      .maybeSingle();
+    if (data) {
+      const dbCount = Number(data.used_count ?? 0) + 1;
+      await supabase
+        .from("promo_codes")
+        .update({ used_count: dbCount })
+        .eq("id", id);
+    }
+  }
+}
+
 export async function getAdminOrdersList(): Promise<{
   orders: AdminOrder[];
   fromDatabase: boolean;
