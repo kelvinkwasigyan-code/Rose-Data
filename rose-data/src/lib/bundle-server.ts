@@ -92,6 +92,28 @@ export interface ProviderBundleItem {
   validity?: string;
 }
 
+function getBundleTagline(capacityGb: number, network: NetworkId): string {
+  if (capacityGb <= 2) {
+    return "Light browsing, WhatsApp & daily essentials";
+  }
+  if (capacityGb <= 4) {
+    return "Smooth social feeds, music & video calls";
+  }
+  if (capacityGb <= 6) {
+    return `Our best-selling everyday ${network} data pack`;
+  }
+  if (capacityGb <= 12) {
+    return "Heavy streaming, remote work & cloud sync";
+  }
+  if (capacityGb <= 25) {
+    return "Extended streaming, downloads & creator workflows";
+  }
+  if (capacityGb <= 50) {
+    return "High-capacity data for heavy streaming & teams";
+  }
+  return "Ultra-high capacity for offices & power users";
+}
+
 export async function fetchAvailableBundles(): Promise<
   (DataBundle & { wholesaleCostGhs: number })[] | null
 > {
@@ -128,7 +150,7 @@ export async function fetchAvailableBundles(): Promise<
         wholesaleCostGhs: wholesale,
         priceGhs: wholesale,
         validity: cleanValidity,
-        tagline: `Instant ${item.network_name || network} ${capacity} GB data pack`,
+        tagline: getBundleTagline(capacity, network),
         popular: capacity === 5,
       });
     }
