@@ -1,4 +1,4 @@
-﻿export function getPaystackSecretKey(): string | null {
+export function getPaystackSecretKey(): string | null {
   const raw = process.env.PAYSTACK_SECRET_KEY;
   if (!raw) return null;
   const cleaned = raw.trim().replace(/^["']|["']$/g, "").trim();
@@ -6,4 +6,9 @@
     return null;
   }
   return cleaned;
+}
+
+export function isPaystackTestMode(): boolean {
+  const key = getPaystackSecretKey();
+  return Boolean(key && key.startsWith("sk_test_"));
 }
