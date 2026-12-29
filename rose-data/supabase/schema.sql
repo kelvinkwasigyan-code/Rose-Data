@@ -144,6 +144,12 @@ alter table public.admin_sessions enable row level security;
 alter table public.push_subscriptions enable row level security;
 alter table public.rate_limits enable row level security;
 
+-- Grant privileges to Supabase API roles
+grant usage on schema public to postgres, anon, authenticated, service_role;
+grant all privileges on all tables in schema public to postgres, service_role;
+grant all privileges on all sequences in schema public to postgres, service_role;
+grant select on public.bundles, public.network_statuses, public.announcements to anon, authenticated;
+
 -- Public read policies (bundles, network_statuses, active announcements)
 drop policy if exists "Public can read active bundles" on public.bundles;
 create policy "Public can read active bundles"
