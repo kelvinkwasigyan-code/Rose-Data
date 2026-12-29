@@ -66,17 +66,7 @@ export default function AdminBundlesPage() {
     syncCatalog();
     const timer = window.setInterval(syncCatalog, 15000);
     window.addEventListener("focus", syncCatalog);
-    const sortedBundles = [...bundles].sort((a, b) => {
-    const netDiff = NETWORK_ORDER[a.network] - NETWORK_ORDER[b.network];
-    if (netDiff !== 0) return netDiff;
-    return parseVolumeGb(a.volume) - parseVolumeGb(b.volume);
-  });
-  const visibleBundles =
-    networkFilter === "All"
-      ? sortedBundles
-      : sortedBundles.filter((b) => b.network === networkFilter);
-
-  return () => {
+    return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", syncCatalog);
@@ -366,17 +356,7 @@ export default function AdminBundlesPage() {
                   const marginPct =
                     b.priceGhs > 0 ? (marginGhs / b.priceGhs) * 100 : 0;
 
-                  const sortedBundles = [...bundles].sort((a, b) => {
-    const netDiff = NETWORK_ORDER[a.network] - NETWORK_ORDER[b.network];
-    if (netDiff !== 0) return netDiff;
-    return parseVolumeGb(a.volume) - parseVolumeGb(b.volume);
-  });
-  const visibleBundles =
-    networkFilter === "All"
-      ? sortedBundles
-      : sortedBundles.filter((b) => b.network === networkFilter);
-
-  return (
+                  return (
                     <tr key={b.id}>
                       <td className="py-3 pr-4">
                         <span
@@ -480,17 +460,7 @@ export default function AdminBundlesPage() {
               const marginPct =
                 b.priceGhs > 0 ? (marginGhs / b.priceGhs) * 100 : 0;
 
-              const sortedBundles = [...bundles].sort((a, b) => {
-    const netDiff = NETWORK_ORDER[a.network] - NETWORK_ORDER[b.network];
-    if (netDiff !== 0) return netDiff;
-    return parseVolumeGb(a.volume) - parseVolumeGb(b.volume);
-  });
-  const visibleBundles =
-    networkFilter === "All"
-      ? sortedBundles
-      : sortedBundles.filter((b) => b.network === networkFilter);
-
-  return (
+              return (
                 <div
                   key={b.id}
                   className="rounded-2xl border border-[#F3DCE3] bg-white p-4 shadow-rose-card"
