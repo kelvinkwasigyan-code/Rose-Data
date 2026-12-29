@@ -150,7 +150,17 @@ export function BundleGridSection({
             return (
               <article
                 key={bundle.id}
-                className={`group relative flex min-w-0 max-w-full flex-col justify-between rounded-2xl border p-3 shadow-rose-card transition-transform duration-200 hover:-translate-y-1 hover:shadow-rose-card-hover sm:p-5 ${meta.cardSurface} ${meta.cardBorder}`}
+                role="button"
+                tabIndex={0}
+                aria-label={`Buy ${bundle.network} ${bundle.volume} bundle for GHS ${bundle.priceGhs.toFixed(2)}`}
+                onClick={() => onSelectBundle(bundle)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelectBundle(bundle);
+                  }
+                }}
+                className={`group relative flex min-w-0 max-w-full cursor-pointer flex-col justify-between rounded-2xl border p-3 shadow-rose-card transition-transform duration-200 hover:-translate-y-1 hover:shadow-rose-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] sm:p-5 ${meta.cardSurface} ${meta.cardBorder}`}
               >
                 <div>
                   {/* Top row: network badge + validity badge */}
@@ -202,7 +212,10 @@ export function BundleGridSection({
 
                   <button
                     type="button"
-                    onClick={() => onSelectBundle(bundle)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectBundle(bundle);
+                    }}
                     className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] whitespace-nowrap sm:gap-1.5 sm:px-4 sm:py-2 sm:text-sm ${meta.ctaButton}`}
                   >
                     <ShoppingBag className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
