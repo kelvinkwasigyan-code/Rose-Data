@@ -32,6 +32,11 @@ export function AdminLoginClient({ adminBasePath }: { adminBasePath: string }) {
         setError(data.error ?? "Invalid credentials.");
         return;
       }
+      try {
+        localStorage.setItem("rose_admin_last_active", String(Date.now()));
+      } catch {
+        // Ignore storage errors
+      }
       router.replace(adminBasePath);
       router.refresh();
     } catch {

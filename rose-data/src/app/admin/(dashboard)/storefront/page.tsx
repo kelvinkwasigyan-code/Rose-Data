@@ -75,7 +75,7 @@ export default function AdminStorefrontPage() {
             setMaintenanceMessage(json.maintenanceMessage);
         }
       )
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -186,11 +186,10 @@ export default function AdminStorefrontPage() {
             role="switch"
             aria-checked={marqueeEnabled}
             onClick={() => setMarqueeEnabled((prev) => !prev)}
-            className={`rounded-full border px-3.5 py-1 text-xs font-semibold whitespace-nowrap ${
-              marqueeEnabled
+            className={`rounded-full border px-3.5 py-1 text-xs font-semibold whitespace-nowrap ${marqueeEnabled
                 ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
                 : "border-[#F3DCE3] bg-[#FFF7F9] text-[#7A5965]"
-            }`}
+              }`}
           >
             {marqueeEnabled ? "Banner Enabled" : "Banner Disabled"}
           </button>
@@ -273,11 +272,10 @@ export default function AdminStorefrontPage() {
             role="switch"
             aria-checked={maintenanceMode}
             onClick={() => void handleToggleMaintenance()}
-            className={`rounded-full border px-4 py-1.5 text-xs font-semibold whitespace-nowrap ${
-              maintenanceMode
+            className={`rounded-full border px-4 py-1.5 text-xs font-semibold whitespace-nowrap ${maintenanceMode
                 ? "border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]"
                 : "border-[#F3DCE3] bg-[#FFF7F9] text-[#7A5965]"
-            }`}
+              }`}
           >
             {maintenanceMode ? "Maintenance ON" : "Storefront Live"}
           </button>

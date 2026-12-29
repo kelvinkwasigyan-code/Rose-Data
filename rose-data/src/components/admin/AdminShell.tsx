@@ -109,7 +109,9 @@ export function AdminShell({
   const lastHeartbeatRef = useRef<number>(0);
 
   useEffect(() => {
-    const IDLE_TIMEOUT_MS = 60 * 60 * 1000; // 1 hour
+    const IDLE_TIMEOUT_MS = hasPinConfigured
+      ? 60 * 60 * 1000
+      : 15 * 60 * 1000;
     const STORAGE_KEY = "rose_admin_last_active";
     const now = Date.now();
 
@@ -182,20 +184,23 @@ export function AdminShell({
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
         checkIdle();
+        fetch("/api/admin/auth")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: { authenticated?: boolean } | null) => {
+            if (d && d.authenticated === false) {
+              triggerIdleLockOrLogout();
+            }
+          })
+          .catch(() => {});
       }
     };
 
-    const events = [
-      "pointerdown",
-      "keydown",
-      "touchstart",
-      "scroll",
-      "mousemove",
-    ] as const;
+    const events = ["pointerdown", "keydown", "touchstart"] as const;
     for (const ev of events) {
       window.addEventListener(ev, recordActivity, { passive: true });
     }
     document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleVisibility);
     const interval = window.setInterval(checkIdle, 15_000);
 
     return () => {
@@ -203,6 +208,7 @@ export function AdminShell({
         window.removeEventListener(ev, recordActivity);
       }
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleVisibility);
       window.clearInterval(interval);
     };
   }, [basePath, idleLocked, hasPinConfigured]);

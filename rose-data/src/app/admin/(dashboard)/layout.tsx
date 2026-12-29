@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { AdminPinLockScreen } from "@/components/admin/AdminPinLockScreen";
 import { AdminShell } from "@/components/admin/AdminShell";
 import {
+  ADMIN_IDLE_TIMEOUT_MS,
+  ADMIN_PIN_IDLE_TIMEOUT_MS,
   getAdminBasePath,
   getAdminSession,
   hasValidAdminTokenIgnoringIdle,
@@ -13,11 +15,11 @@ import { getStoreSettings } from "@/lib/admin-store";
 async function AdminAuthGate({ children }: { children: React.ReactNode }) {
   await connection();
   const basePath = getAdminBasePath();
-  const [session, settings] = await Promise.all([
-    getAdminSession(),
-    getStoreSettings(),
-  ]);
+  const settings = await getStoreSettings();
   const hasPinConfigured = Boolean(settings.adminPinHash);
+  const session = await getAdminSession(
+    hasPinConfigured ? ADMIN_PIN_IDLE_TIMEOUT_MS : ADMIN_IDLE_TIMEOUT_MS
+  );
 
   if (!session.authenticated) {
     if (hasPinConfigured) {

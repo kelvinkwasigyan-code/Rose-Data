@@ -13,7 +13,8 @@ export const ADMIN_COOKIE_NAME = "rose_admin_session";
 export const SUPABASE_ACCESS_COOKIE = "rose_sb_access_token";
 export const ADMIN_PRICING_UNLOCK_COOKIE = "rose_admin_pricing_unlock";
 export const ADMIN_LAST_ACTIVE_COOKIE = "rose_admin_last_active";
-export const ADMIN_IDLE_TIMEOUT_MS = 1000 * 60 * 60; // 1 hour
+export const ADMIN_IDLE_TIMEOUT_MS = 1000 * 60 * 15; // 15 minutes
+export const ADMIN_PIN_IDLE_TIMEOUT_MS = 1000 * 60 * 60; // 1 hour
 const SESSION_TTL_MS = 1000 * 60 * 60 * 4; // 4 hours
 const PRICING_UNLOCK_TTL_MS = 1000 * 60 * 15; // 15 minutes
 
@@ -280,7 +281,9 @@ export async function hasValidAdminTokenIgnoringIdle(): Promise<{
   return { valid: false, actorEmail: "" };
 }
 
-export async function getAdminSession(): Promise<{
+export async function getAdminSession(
+  idleLimitMs = ADMIN_IDLE_TIMEOUT_MS
+): Promise<{
   authenticated: boolean;
   actorEmail: string;
   sessionId?: string;
@@ -290,7 +293,7 @@ export async function getAdminSession(): Promise<{
   const lastActiveMs = lastActiveRaw ? Number(lastActiveRaw) : NaN;
   if (
     !Number.isFinite(lastActiveMs) ||
-    Date.now() - lastActiveMs > ADMIN_IDLE_TIMEOUT_MS
+    Date.now() - lastActiveMs > idleLimitMs
   ) {
     return { authenticated: false, actorEmail: "" };
   }
