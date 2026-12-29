@@ -44,6 +44,7 @@ import { FloatingSupportButton } from "./FloatingSupportButton";
 export function RoseDataStorefront() {
   const [bundles, setBundles] = useState<DataBundle[]>(DATA_BUNDLES);
   const [selectedBundle, setSelectedBundle] = useState<DataBundle | null>(null);
+  const [verifiedOrder, setVerifiedOrder] = useState<OrderRecord | null>(null);
   const recentOrders = useSyncExternalStore(
     subscribeRecentOrders,
     getRecentOrdersSnapshot,
@@ -171,16 +172,23 @@ export function RoseDataStorefront() {
     const tracking = params.get("tracking");
     const reference = params.get("reference") || params.get("trxref");
 
-    if (tracking && reference) {
-      fetch(
-        `/api/checkout/verify?tracking=${encodeURIComponent(tracking)}&reference=${encodeURIComponent(reference)}`
-      )
+    if (reference) {
+      const qs = new URLSearchParams({ reference });
+      if (tracking) qs.set("tracking", tracking);
+
+      fetch(`/api/checkout/verify?${qs.toString()}`)
         .then((res) => res.json())
         .then((data: { verified?: boolean; order?: OrderRecord | null }) => {
           if (data.verified && data.order) {
-            saveRecentOrder(data.order);
-            addOrderNotification(data.order);
-            setActiveTrackingCode(data.order.trackingCode);
+            const confirmed = data.order;
+            saveRecentOrder(confirmed);
+            addOrderNotification(confirmed);
+            setApiOrders((prev) => [
+              confirmed,
+              ...prev.filter((o) => o.trackingCode !== confirmed.trackingCode),
+            ]);
+            setActiveTrackingCode(confirmed.trackingCode);
+            setVerifiedOrder(confirmed);
           }
         })
         .catch(() => {})
@@ -192,6 +200,7 @@ export function RoseDataStorefront() {
 
   const isAnyModalOpen =
     selectedBundle !== null ||
+    verifiedOrder !== null ||
     isMenuOpen ||
     isNotificationBarOpen;
 
@@ -373,15 +382,26 @@ export function RoseDataStorefront() {
 
       <FloatingSupportButton />
 
-      {selectedBundle && (
+      {(selectedBundle || verifiedOrder) && (
         <CheckoutBottomSheet
-          key={selectedBundle.id}
+          key={selectedBundle?.id ?? verifiedOrder?.trackingCode}
           bundle={selectedBundle}
-          networkStatus={networkStatuses[selectedBundle.network]}
+          initialConfirmedOrder={verifiedOrder}
+          networkStatus={
+            networkStatuses[
+              selectedBundle?.network ?? verifiedOrder?.network ?? "MTN"
+            ]
+          }
           paystackFeeMode={paystackFeeMode}
-          onClose={() => setSelectedBundle(null)}
+          onClose={() => {
+            setSelectedBundle(null);
+            setVerifiedOrder(null);
+          }}
           onOrderCreated={handleOrderCreated}
-          onTrackOrder={handleTrackFromCheckout}
+          onTrackOrder={(code) => {
+            setVerifiedOrder(null);
+            handleTrackFromCheckout(code);
+          }}
         />
       )}
 

@@ -8,6 +8,14 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
 import { sendWebPushToRole } from "@/lib/web-push";
 
+function toOrderStep(rawStatus: string): OrderStep {
+  if (rawStatus === "delivered") return "delivered";
+  if (rawStatus === "processing" || rawStatus === "dispatched") {
+    return "dispatched";
+  }
+  return "confirmed";
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const reference = searchParams.get("reference")?.trim();
@@ -44,12 +52,14 @@ export async function GET(request: Request) {
       data?: {
         status?: string;
         reference?: string;
+        amount?: number;
         metadata?: {
           tracking_code?: string;
           network?: NetworkId;
           bundle_id?: string;
           recipient_phone?: string;
           recipient_name?: string;
+          gift_note?: string;
         };
       };
     };
@@ -76,7 +86,9 @@ export async function GET(request: Request) {
         .maybeSingle();
 
       if (existing) {
-        let finalStatus = existing.status as OrderStep;
+        let finalStatus: OrderStep = toOrderStep(
+          String(existing.status ?? "confirmed")
+        );
         let finalDelivery = existing.estimated_delivery as string;
 
         if (existing.status === "placed" || existing.status === "pending") {
@@ -160,6 +172,68 @@ export async function GET(request: Request) {
             : {}),
         };
       }
+    }
+
+    if (!orderRecord && trackingCode) {
+      const meta = json.data.metadata;
+      const net = meta?.network ?? "MTN";
+      const phone = meta?.recipient_phone ?? "";
+      const amountGhs = Number(((json.data.amount ?? 0) / 100).toFixed(2));
+      const bundleId = meta?.bundle_id ?? "";
+      const volumeMatch = bundleId.match(/(\d+(?:\.\d+)?\s*(?:GB|MB))/i);
+      const bundleVolume = volumeMatch ? volumeMatch[1].toUpperCase() : "Data";
+      const verifiedRef = json.data.reference ?? reference;
+
+      if (supabase && phone && bundleId) {
+        await supabase.from("orders").upsert(
+          {
+            tracking_code: trackingCode,
+            network: net,
+            bundle_id: bundleId,
+            bundle_volume: bundleVolume,
+            price_ghs: amountGhs > 0 ? amountGhs : 1,
+            recipient_phone: phone,
+            recipient_name: meta?.recipient_name ?? null,
+            gift_note: meta?.gift_note ?? null,
+            payment_method: "Paystack",
+            payment_reference: verifiedRef,
+            status: "paid",
+            estimated_delivery: "Payment confirmed via Paystack",
+          },
+          { onConflict: "tracking_code" }
+        );
+      }
+
+      let fallbackStatus: OrderStep = "confirmed";
+      let fallbackDelivery = "Payment confirmed via Paystack";
+      if (phone && bundleId) {
+        const dispatch = await dispatchBundleOrder({
+          trackingCode,
+          network: net,
+          bundleId,
+          volume: bundleVolume,
+          recipientPhone: phone,
+          customerName: meta?.recipient_name,
+        });
+        if (dispatch.dispatched) {
+          fallbackStatus = "dispatched";
+          fallbackDelivery = "Dispatched via Bundle Server";
+        }
+      }
+
+      orderRecord = {
+        trackingCode,
+        network: net,
+        bundleVolume,
+        priceGhs: amountGhs,
+        phoneNumber: phone,
+        paymentMethod: "Paystack",
+        status: fallbackStatus,
+        createdAt: new Date().toLocaleString(),
+        estimatedDelivery: fallbackDelivery,
+        ...(meta?.recipient_name ? { recipientName: meta.recipient_name } : {}),
+        ...(meta?.gift_note ? { giftNote: meta.gift_note } : {}),
+      };
     }
 
     return NextResponse.json({

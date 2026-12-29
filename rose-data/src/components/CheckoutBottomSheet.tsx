@@ -24,6 +24,7 @@ import {
 
 interface CheckoutBottomSheetProps {
   bundle: DataBundle | null;
+  initialConfirmedOrder?: OrderRecord | null;
   networkStatus: NetworkSpeedStatus;
   paystackFeeMode?: "absorb" | "pass_to_customer";
   onClose: () => void;
@@ -41,6 +42,7 @@ const ROSE_GIFT_NOTES = [
 
 export function CheckoutBottomSheet({
   bundle,
+  initialConfirmedOrder = null,
   networkStatus,
   paystackFeeMode = "absorb",
   onClose,
@@ -63,10 +65,12 @@ export function CheckoutBottomSheet({
   const [touched, setTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(
+    initialConfirmedOrder
+  );
   const [copied, setCopied] = useState(false);
 
-  const isOpen = bundle !== null;
+  const isOpen = bundle !== null || confirmedOrder !== null;
 
   // Close on Escape key
   useEffect(() => {
@@ -210,9 +214,13 @@ export function CheckoutBottomSheet({
     }
   };
 
-  if (!bundle) return null;
+  if (!bundle && !confirmedOrder) return null;
 
-  const meta = NETWORK_META[bundle.network];
+  const activeNetwork = confirmedOrder?.network ?? bundle?.network ?? "MTN";
+  const activeVolume = confirmedOrder?.bundleVolume ?? bundle?.volume ?? "";
+  const activePriceGhs = confirmedOrder?.priceGhs ?? bundle?.priceGhs ?? 0;
+  const activeValidity = bundle?.validity ?? "90 Days";
+  const meta = NETWORK_META[activeNetwork];
   const statusMeta = NETWORK_STATUS_META[networkStatus];
 
   return (
@@ -264,7 +272,7 @@ export function CheckoutBottomSheet({
               id="checkout-sheet-title"
               className="mt-1.5 font-serif text-xl font-semibold text-[var(--plum-text)] sm:text-2xl"
             >
-              {confirmedOrder ? "Order Confirmed" : "Complete Your Order"}
+              {confirmedOrder ? "Payment Successful!" : "Complete Your Order"}
             </h2>
           </div>
 
@@ -282,16 +290,16 @@ export function CheckoutBottomSheet({
         <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-card)] p-3 shadow-rose-card">
           <div className="min-w-0">
             <p className="text-xs font-medium text-[var(--rose-muted)]">
-              {bundle.validity} • {bundle.network}
+              {activeValidity} • {activeNetwork}
             </p>
             <p className="font-sans text-base font-bold text-[var(--plum-text)] tabular-slashed sm:text-lg">
-              {bundle.volume} Data Bundle
+              {activeVolume} Data Bundle
             </p>
           </div>
           <div className="shrink-0 text-right">
             <p className="text-xs font-medium text-[var(--rose-muted)]">Total</p>
             <p className="font-sans text-base font-bold text-[var(--rose-primary)] tabular-slashed sm:text-lg">
-              GHS {bundle.priceGhs.toFixed(2)}
+              GHS {activePriceGhs.toFixed(2)}
             </p>
           </div>
         </div>
@@ -303,8 +311,8 @@ export function CheckoutBottomSheet({
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-rose-soft)] text-[var(--rose-primary)]">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
-              <p className="mt-3 text-sm font-semibold text-[var(--plum-text)]">
-                Payment received via {confirmedOrder.paymentMethod}
+              <p className="mt-3 text-base font-bold text-[var(--plum-text)]">
+                Payment Successful via {confirmedOrder.paymentMethod}
               </p>
               <p className="mt-1 text-xs font-medium text-[var(--rose-muted)] slashed-zero">
                 Delivering {confirmedOrder.bundleVolume} to{" "}
@@ -366,7 +374,7 @@ export function CheckoutBottomSheet({
               </button>
             </div>
           </div>
-        ) : (
+        ) : bundle ? (
           /* Checkout Form */
           <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-3.5">
             <div>
@@ -679,7 +687,7 @@ export function CheckoutBottomSheet({
               )}
             </button>
           </form>
-        )}
+        ) : null}
       </div>
     </div>
   );
