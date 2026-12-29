@@ -413,6 +413,65 @@ body {
   color: #FDF2F6;
 }
 
+.admin-theme-root.admin-dark input::placeholder,
+.admin-theme-root.admin-dark textarea::placeholder {
+  color: #CFAAB8;
+  opacity: 0.72;
+}
+
+.admin-theme-root.admin-dark select option {
+  background-color: #1E1118;
+  color: #FDF2F6;
+}
+
+/* Status & KPI semantic surfaces & legible dark-mode text */
+.admin-theme-root.admin-dark .bg-\[\#ECFDF5\] {
+  background-color: #0F2E23;
+}
+.admin-theme-root.admin-dark .text-\[\#064E3B\],
+.admin-theme-root.admin-dark .text-\[\#065F46\],
+.admin-theme-root.admin-dark .text-\[\#059669\] {
+  color: #6EE7B7;
+}
+
+.admin-theme-root.admin-dark .bg-\[\#EFF6FF\] {
+  background-color: #11223A;
+}
+.admin-theme-root.admin-dark .text-\[\#1E3A8A\],
+.admin-theme-root.admin-dark .text-\[\#1D4ED8\],
+.admin-theme-root.admin-dark .text-\[\#2563EB\] {
+  color: #93C5FD;
+}
+
+.admin-theme-root.admin-dark .bg-\[\#FEF3C7\] {
+  background-color: #2E2311;
+}
+.admin-theme-root.admin-dark .text-\[\#78350F\],
+.admin-theme-root.admin-dark .text-\[\#92400E\] {
+  color: #FCD34D;
+}
+
+.admin-theme-root.admin-dark .bg-\[\#FCE7EE\],
+.admin-theme-root.admin-dark .bg-\[\#F3DCE3\] {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 24%, #24131B);
+}
+
+.admin-theme-root.admin-dark .bg-\[\#FEE2E2\],
+.admin-theme-root.admin-dark .bg-\[\#FEE2E2\]\/60,
+.admin-theme-root.admin-dark .bg-\[\#FFF1F2\] {
+  background-color: #33131D;
+}
+.admin-theme-root.admin-dark .text-\[\#B91C1C\],
+.admin-theme-root.admin-dark .text-\[\#DC2626\],
+.admin-theme-root.admin-dark .text-\[\#9F1239\] {
+  color: #FDA4AF;
+}
+
+.admin-theme-root.admin-dark .text-\[\#475569\],
+.admin-theme-root.admin-dark .text-\[\#64748B\] {
+  color: #CBD5E1;
+}
+
 @keyframes rose-splash-pop {
   0% {
     opacity: 0;
