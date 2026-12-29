@@ -17,6 +17,7 @@ import {
   validatePromoCode,
 } from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
+import { getPaystackSecretKey } from "@/lib/paystack";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 interface CheckoutRequestBody {
@@ -175,7 +176,7 @@ export async function POST(request: Request) {
     appliedPromoCode = promoCheck.promo.code;
   }
 
-  const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+  const paystackSecretKey = getPaystackSecretKey();
   const isImmediateConfirm = !paystackSecretKey || paymentMethod === "Wallet";
 
   const order: OrderRecord = {

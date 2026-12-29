@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NetworkId, OrderRecord, OrderStep } from "@/data/bundles";
 import { recordWebhookLog } from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
+import { getPaystackSecretKey } from "@/lib/paystack";
 import { sendResendAlert } from "@/lib/resend";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = getPaystackSecretKey();
   if (!secret || !reference) {
     return NextResponse.json({
       verified: false,

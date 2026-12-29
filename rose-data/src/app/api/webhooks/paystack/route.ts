@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NetworkId } from "@/data/bundles";
 import { recordWebhookLog } from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
+import { getPaystackSecretKey } from "@/lib/paystack";
 import { sendResendAlert } from "@/lib/resend";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
@@ -24,7 +25,7 @@ interface PaystackWebhookPayload {
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = getPaystackSecretKey();
   if (!secret) {
     return NextResponse.json(
       { error: "PAYSTACK_SECRET_KEY is not configured." },

@@ -10,6 +10,7 @@ import {
 import type { AdminOrderStatus } from "@/lib/admin-types";
 import { checkBundleServerOrderStatus } from "@/lib/bundle-server";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
+import { getPaystackSecretKey } from "@/lib/paystack";
 
 export async function GET(request: Request) {
   const session = await getAdminSession();
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
   }
 
   if (body.action === "recheck_paystack") {
-    const secret = process.env.PAYSTACK_SECRET_KEY;
+    const secret = getPaystackSecretKey();
     let verifiedStatus: AdminOrderStatus = target.status;
 
     if (secret && target.paystackReference) {

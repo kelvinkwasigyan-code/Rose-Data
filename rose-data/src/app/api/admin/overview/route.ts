@@ -15,6 +15,7 @@ import {
 } from "@/lib/admin-store";
 import type { AdminTimeframe } from "@/lib/admin-types";
 import { isBundleServerConfigured } from "@/lib/bundle-server";
+import { getPaystackSecretKey } from "@/lib/paystack";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 function parseGbVolume(volume: string): number {
@@ -183,9 +184,7 @@ export async function GET(request: Request) {
     },
     stockWallet,
     health: {
-      paystackWebhook: process.env.PAYSTACK_SECRET_KEY
-        ? "Configured"
-        : "Missing Key",
+      paystackWebhook: getPaystackSecretKey() ? "Configured" : "Missing Key",
       supabaseDb: fromDatabase ? "Connected" : "Mock Fallback",
       bundleServer: isBundleServerConfigured() ? "Configured" : "Preview Mode",
       networkStatuses,
