@@ -59,6 +59,7 @@ export default function OrdersPage() {
     }
     for (const order of recentOrders) {
       if (
+        order.status !== "placed" &&
         !["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(order.trackingCode)
       ) {
         byCode.set(order.trackingCode, order);

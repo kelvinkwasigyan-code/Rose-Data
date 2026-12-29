@@ -183,13 +183,12 @@ export function CheckoutBottomSheet({
         return;
       }
 
-      onOrderCreated(data.order);
-
       if (data.authorization_url) {
         window.location.assign(data.authorization_url);
         return;
       }
 
+      onOrderCreated(data.order);
       setConfirmedOrder(data.order);
       setIsSubmitting(false);
     } catch {

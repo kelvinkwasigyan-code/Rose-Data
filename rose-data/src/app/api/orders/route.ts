@@ -130,6 +130,7 @@ export async function GET(request: Request) {
       .select(
         "tracking_code, network, bundle_volume, price_ghs, recipient_phone, recipient_name, gift_note, payment_method, status, estimated_delivery, created_at"
       )
+      .in("status", ["paid", "confirmed", "processing", "dispatched", "delivered"])
       .order("created_at", { ascending: false })
       .limit(25);
 
@@ -154,11 +155,18 @@ export async function GET(request: Request) {
   }
 
   const { orders: adminOrders, fromDatabase } = await getAdminOrdersList();
-  const realOrders = fromDatabase
-    ? adminOrders
-    : adminOrders.filter(
-        (o) => !["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(o.trackingCode)
-      );
+  const realOrders = (
+    fromDatabase
+      ? adminOrders
+      : adminOrders.filter(
+          (o) => !["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(o.trackingCode)
+        )
+  ).filter(
+    (o) =>
+      o.status === "paid" ||
+      o.status === "processing" ||
+      o.status === "delivered"
+  );
 
   return NextResponse.json({
     orders: realOrders.slice(0, 25).map((o) => ({
