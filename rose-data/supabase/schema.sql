@@ -168,17 +168,28 @@ values
   ('AT', 'Delayed')
 on conflict (network) do nothing;
 
+-- Idempotent upgrades for existing databases
+alter table public.store_settings
+  add column if not exists admin_pin_hash text;
+
+alter table public.network_statuses
+  drop constraint if exists network_statuses_status_check;
+
+alter table public.network_statuses
+  add constraint network_statuses_status_check
+  check (status in ('Fast', 'Normal', 'Delayed', 'Paused'));
+
 -- Seed curated Rose Data bundles
 insert into public.bundles (id, network, volume, price_ghs, validity, tagline, popular)
 values
-  ('mtn-1gb', 'MTN', '1 GB', 6.00, 'Non-Expiry', 'Light browsing, WhatsApp & daily essentials', false),
-  ('mtn-3gb', 'MTN', '3 GB', 16.50, 'Non-Expiry', 'Smooth social feeds, music & video calls', false),
-  ('mtn-5gb', 'MTN', '5 GB', 25.00, 'Non-Expiry', 'Our best-selling everyday MTN data pack', true),
-  ('mtn-10gb', 'MTN', '10 GB', 46.00, 'Non-Expiry', 'Heavy streaming, remote work & cloud sync', false),
+  ('mtn-1gb', 'MTN', '1 GB', 6.00, '90 Days', 'Light browsing, WhatsApp & daily essentials', false),
+  ('mtn-3gb', 'MTN', '3 GB', 16.50, '90 Days', 'Smooth social feeds, music & video calls', false),
+  ('mtn-5gb', 'MTN', '5 GB', 25.00, '90 Days', 'Our best-selling everyday MTN data pack', true),
+  ('mtn-10gb', 'MTN', '10 GB', 46.00, '90 Days', 'Heavy streaming, remote work & cloud sync', false),
   ('telecel-2gb', 'Telecel', '2 GB', 11.00, '30 Days', 'Reliable everyday browsing on Telecel', false),
   ('telecel-5gb', 'Telecel', '5 GB', 24.00, '30 Days', 'High-speed reels, FaceTime & downloads', true),
   ('telecel-12gb', 'Telecel', '12 GB', 52.00, '30 Days', 'Extended monthly data for creators & study', false),
-  ('at-2gb', 'AT', '2 GB', 9.50, 'Non-Expiry', 'Crisp value pack with zero expiry pressure', false),
-  ('at-5gb', 'AT', '5 GB', 21.00, 'Non-Expiry', 'Effortless streaming & weekend bingeing', true),
-  ('at-15gb', 'AT', '15 GB', 56.00, 'Non-Expiry', 'Generous high-capacity bundle for power users', false)
+  ('at-2gb', 'AT', '2 GB', 9.50, '90 Days', 'Crisp value pack with zero expiry pressure', false),
+  ('at-5gb', 'AT', '5 GB', 21.00, '90 Days', 'Effortless streaming & weekend bingeing', true),
+  ('at-15gb', 'AT', '15 GB', 56.00, '90 Days', 'Generous high-capacity bundle for power users', false)
 on conflict (id) do nothing;
