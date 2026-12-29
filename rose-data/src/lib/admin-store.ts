@@ -289,6 +289,27 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
         inStock: row.in_stock !== false,
         popular: Boolean(row.popular),
       }));
+    } else if (error) {
+      // Fallback for older bundles table without wholesale_cost_ghs / in_stock columns
+      const { data: baseData, error: baseError } = await supabase
+        .from("bundles")
+        .select("id, network, volume, price_ghs, validity, tagline, popular")
+        .eq("active", true)
+        .order("price_ghs", { ascending: true });
+
+      if (!baseError && baseData) {
+        dbBundles = baseData.map((row) => ({
+          id: row.id as string,
+          network: row.network as AdminBundle["network"],
+          volume: row.volume as string,
+          wholesaleCostGhs: 0,
+          priceGhs: Number(row.price_ghs),
+          validity: row.validity as string,
+          tagline: row.tagline as string,
+          inStock: true,
+          popular: Boolean(row.popular),
+        }));
+      }
     }
   }
 
@@ -373,7 +394,22 @@ export async function upsertAdminBundle(
       { onConflict: "id" }
     );
     if (error) {
-      throw new Error(`Failed to save bundle: ${error.message}`);
+      const { error: baseErr } = await supabase.from("bundles").upsert(
+        {
+          id: bundle.id,
+          network: bundle.network,
+          volume: bundle.volume,
+          price_ghs: bundle.priceGhs,
+          validity: bundle.validity,
+          tagline: bundle.tagline,
+          popular: Boolean(bundle.popular),
+          active: true,
+        },
+        { onConflict: "id" }
+      );
+      if (baseErr) {
+        throw new Error(`Failed to save bundle: ${baseErr.message}`);
+      }
     }
   }
   return bundle;

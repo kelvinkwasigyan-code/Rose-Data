@@ -175,6 +175,12 @@ values
 on conflict (network) do nothing;
 
 -- Idempotent upgrades for existing databases
+alter table public.bundles
+  add column if not exists wholesale_cost_ghs numeric(10, 2) not null default 0;
+
+alter table public.bundles
+  add column if not exists in_stock boolean not null default true;
+
 alter table public.store_settings
   add column if not exists admin_pin_hash text;
 
