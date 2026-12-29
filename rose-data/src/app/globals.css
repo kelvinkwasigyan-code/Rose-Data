@@ -290,6 +290,39 @@ body {
   accent-color: var(--admin-accent, #D64572);
 }
 
+.admin-theme-root.bg-\[\#FFF7F9\],
+.admin-theme-root .bg-\[\#FFF7F9\] {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 5%, white);
+}
+
+.admin-theme-root .hover\:bg-\[\#FFF7F9\]:hover {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 6%, white);
+}
+
+.admin-theme-root .bg-\[\#FFF0F4\] {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 10%, white);
+}
+
+.admin-theme-root .hover\:bg-\[\#FFF0F4\]:hover {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 11%, white);
+}
+
+.admin-theme-root .bg-\[\#FCE4EE\] {
+  background-color: color-mix(in srgb, var(--admin-accent, #D64572) 14%, white);
+}
+
+.admin-theme-root .border-\[\#F3DCE3\] {
+  border-color: color-mix(in srgb, var(--admin-accent, #D64572) 20%, white);
+}
+
+.admin-theme-root .shadow-rose-card {
+  box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--admin-accent, #D64572) 14%, transparent);
+}
+
+.admin-theme-root .shadow-rose-sheet {
+  box-shadow: 0 20px 44px -10px color-mix(in srgb, var(--admin-accent, #D64572) 24%, transparent);
+}
+
 @keyframes rose-splash-pop {
   0% {
     opacity: 0;
