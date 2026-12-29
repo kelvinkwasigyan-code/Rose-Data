@@ -89,36 +89,38 @@ export async function POST(request: Request) {
     }
 
     if (trackingCode && !alreadyProcessed) {
-      void recordWebhookLog({
-        source: "paystack",
-        event: "charge.success",
-        reference: reference ?? trackingCode,
-        trackingCode,
-        status: "verified",
-        outcome: "Marked paid & dispatched to Bundle Server",
-        payloadSummary: `${payload.data?.metadata?.network ?? ""} • ${payload.data?.metadata?.recipient_phone ?? ""}`,
-      });
       const paidLines = [
         `Code: ${trackingCode}`,
         `Network: ${payload.data?.metadata?.network ?? "Unknown"}`,
         `Recipient: ${payload.data?.metadata?.recipient_phone ?? "Unknown"}`,
         `Paystack Ref: ${reference ?? "N/A"}`,
       ];
-      void sendTelegramAlert("new_paid", "New Paid Order", paidLines);
-      void sendResendAlert("new_paid", "New Paid Order", paidLines);
-      void sendWebPushToRole("admin", {
-        title: `New Paid Order: ${trackingCode}`,
-        body: `${payload.data?.metadata?.network ?? "Data"} bundle for ${payload.data?.metadata?.recipient_phone ?? "customer"}`,
-        url: "/orders",
-        tag: `order-${trackingCode}`,
-        icon: "/rose-admin-logo.jpg",
-      });
-      void sendWebPushToRole("customer", {
-        title: `Order ${trackingCode} Confirmed`,
-        body: `Your ${payload.data?.metadata?.network ?? ""} bundle is being dispatched now.`,
-        url: "/#tracker",
-        tag: `order-${trackingCode}`,
-      });
+      await Promise.allSettled([
+        recordWebhookLog({
+          source: "paystack",
+          event: "charge.success",
+          reference: reference ?? trackingCode,
+          trackingCode,
+          status: "verified",
+          outcome: "Marked paid & dispatched to Bundle Server",
+          payloadSummary: `${payload.data?.metadata?.network ?? ""} • ${payload.data?.metadata?.recipient_phone ?? ""}`,
+        }),
+        sendTelegramAlert("new_paid", "New Paid Order", paidLines),
+        sendResendAlert("new_paid", "New Paid Order", paidLines),
+        sendWebPushToRole("admin", {
+          title: `New Paid Order: ${trackingCode}`,
+          body: `${payload.data?.metadata?.network ?? "Data"} bundle for ${payload.data?.metadata?.recipient_phone ?? "customer"}`,
+          url: "/orders",
+          tag: `order-${trackingCode}`,
+          icon: "/rose-admin-logo.jpg",
+        }),
+        sendWebPushToRole("customer", {
+          title: `Order ${trackingCode} Confirmed`,
+          body: `Your ${payload.data?.metadata?.network ?? ""} bundle is being dispatched now.`,
+          url: "/#tracker",
+          tag: `order-${trackingCode}`,
+        }),
+      ]);
     }
 
     if (

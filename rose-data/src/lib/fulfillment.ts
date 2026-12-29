@@ -85,29 +85,32 @@ export async function dispatchBundleOrder(
       `Recipient: ${payload.recipientPhone}`,
       `Reason: ${result.error ?? "Bundle Server rejected order"}`,
     ];
-    void sendTelegramAlert("failed", "Fulfillment Failed", alertLines);
-    void sendResendAlert("failed", "Fulfillment Failed", alertLines);
+    await Promise.allSettled([
+      sendTelegramAlert("failed", "Fulfillment Failed", alertLines),
+      sendResendAlert("failed", "Fulfillment Failed", alertLines),
+    ]);
   } else {
-    void getStockWalletBalance().then((wallet) => {
-      if (wallet.ok && wallet.data && wallet.data.stock_balance_ghs <= 150) {
-        const level =
-          wallet.data.stock_balance_ghs <= 50 ? "CRITICAL" : "WARNING";
-        const stockLines = [
-          `Balance: GHS ${wallet.data.stock_balance_ghs.toFixed(2)}`,
-          `Business: ${wallet.data.business_name}`,
-        ];
-        void sendTelegramAlert(
+    const wallet = await getStockWalletBalance().catch(() => null);
+    if (wallet?.ok && wallet.data && wallet.data.stock_balance_ghs <= 150) {
+      const level =
+        wallet.data.stock_balance_ghs <= 50 ? "CRITICAL" : "WARNING";
+      const stockLines = [
+        `Balance: GHS ${wallet.data.stock_balance_ghs.toFixed(2)}`,
+        `Business: ${wallet.data.business_name}`,
+      ];
+      await Promise.allSettled([
+        sendTelegramAlert(
           "low_stock",
           `Low Stock Wallet (${level})`,
           stockLines
-        );
-        void sendResendAlert(
+        ),
+        sendResendAlert(
           "low_stock",
           `Low Stock Wallet (${level})`,
           stockLines
-        );
-      }
-    });
+        ),
+      ]);
+    }
   }
 
   return {

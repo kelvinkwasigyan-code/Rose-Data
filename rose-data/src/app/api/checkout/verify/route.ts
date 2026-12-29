@@ -103,16 +103,6 @@ export async function GET(request: Request) {
             })
             .eq("tracking_code", trackingCode);
 
-          void recordWebhookLog({
-            source: "paystack",
-            event: "transaction.verify",
-            reference: verifiedRef,
-            trackingCode,
-            status: "verified",
-            outcome: "Payment verified on callback & dispatched",
-            payloadSummary: `${existing.network as string} • ${existing.recipient_phone as string}`,
-          });
-
           const paidLines = [
             `Code: ${trackingCode}`,
             `Network: ${existing.network as string}`,
@@ -120,21 +110,32 @@ export async function GET(request: Request) {
             `Recipient: ${existing.recipient_phone as string}`,
             `Paystack Ref: ${verifiedRef}`,
           ];
-          void sendTelegramAlert("new_paid", "New Paid Order", paidLines);
-          void sendResendAlert("new_paid", "New Paid Order", paidLines);
-          void sendWebPushToRole("admin", {
-            title: `New Paid Order: ${trackingCode}`,
-            body: `${existing.network as string} ${existing.bundle_volume as string} for ${existing.recipient_phone as string}`,
-            url: "/orders",
-            tag: `order-${trackingCode}`,
-            icon: "/rose-admin-logo.jpg",
-          });
-          void sendWebPushToRole("customer", {
-            title: `Order ${trackingCode} Confirmed`,
-            body: `Your ${existing.network as string} ${existing.bundle_volume as string} bundle is being dispatched now.`,
-            url: "/#tracker",
-            tag: `order-${trackingCode}`,
-          });
+          await Promise.allSettled([
+            recordWebhookLog({
+              source: "paystack",
+              event: "transaction.verify",
+              reference: verifiedRef,
+              trackingCode,
+              status: "verified",
+              outcome: "Payment verified on callback & dispatched",
+              payloadSummary: `${existing.network as string} • ${existing.recipient_phone as string}`,
+            }),
+            sendTelegramAlert("new_paid", "New Paid Order", paidLines),
+            sendResendAlert("new_paid", "New Paid Order", paidLines),
+            sendWebPushToRole("admin", {
+              title: `New Paid Order: ${trackingCode}`,
+              body: `${existing.network as string} ${existing.bundle_volume as string} for ${existing.recipient_phone as string}`,
+              url: "/orders",
+              tag: `order-${trackingCode}`,
+              icon: "/rose-admin-logo.jpg",
+            }),
+            sendWebPushToRole("customer", {
+              title: `Order ${trackingCode} Confirmed`,
+              body: `Your ${existing.network as string} ${existing.bundle_volume as string} bundle is being dispatched now.`,
+              url: "/#tracker",
+              tag: `order-${trackingCode}`,
+            }),
+          ]);
 
           const dispatch = await dispatchBundleOrder({
             trackingCode,
@@ -207,6 +208,24 @@ export async function GET(request: Request) {
       let fallbackStatus: OrderStep = "confirmed";
       let fallbackDelivery = "Payment confirmed via Paystack";
       if (phone && bundleId) {
+        const paidLines = [
+          `Code: ${trackingCode}`,
+          `Network: ${net}`,
+          `Bundle: ${bundleVolume}`,
+          `Recipient: ${phone}`,
+          `Paystack Ref: ${verifiedRef}`,
+        ];
+        await Promise.allSettled([
+          sendTelegramAlert("new_paid", "New Paid Order", paidLines),
+          sendResendAlert("new_paid", "New Paid Order", paidLines),
+          sendWebPushToRole("admin", {
+            title: `New Paid Order: ${trackingCode}`,
+            body: `${net} ${bundleVolume} for ${phone}`,
+            url: "/orders",
+            tag: `order-${trackingCode}`,
+            icon: "/rose-admin-logo.jpg",
+          }),
+        ]);
         const dispatch = await dispatchBundleOrder({
           trackingCode,
           network: net,
