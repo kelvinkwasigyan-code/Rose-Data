@@ -3,27 +3,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-blush: #FFFFFF;
+  --bg-blush: color-mix(in srgb, var(--storefront-accent, #D64572) 4%, white);
   --bg-section-alt: #FFFFFF;
   --surface-card: #FFFFFF;
-  --surface-tint: #FFF5F8;
-  --surface-rose-soft: #FCE4EE;
-  --border-soft: #F3DCE3;
-  --rose-primary: #D64572;
-  --rose-primary-hover: #C23562;
+  --surface-tint: color-mix(in srgb, var(--storefront-accent, #D64572) 7%, white);
+  --surface-rose-soft: color-mix(in srgb, var(--storefront-accent, #D64572) 15%, white);
+  --border-soft: color-mix(in srgb, var(--storefront-accent, #D64572) 22%, white);
+  --rose-primary: var(--storefront-accent, #D64572);
+  --rose-primary-hover: color-mix(in srgb, var(--storefront-accent, #D64572) 86%, black);
   --plum-text: #2E1A22;
   --rose-muted: #7A5965;
 }
 
 .dark {
-  --bg-blush: #1A0E14;
-  --bg-section-alt: #21121A;
-  --surface-card: #291620;
-  --surface-tint: #331B27;
-  --surface-rose-soft: #442132;
-  --border-soft: #4B2838;
-  --rose-primary: #F06E98;
-  --rose-primary-hover: #E05985;
+  --bg-blush: color-mix(in srgb, var(--storefront-accent, #D64572) 8%, #160C11);
+  --bg-section-alt: color-mix(in srgb, var(--storefront-accent, #D64572) 10%, #1D1016);
+  --surface-card: color-mix(in srgb, var(--storefront-accent, #D64572) 11%, #23131B);
+  --surface-tint: color-mix(in srgb, var(--storefront-accent, #D64572) 16%, #26151E);
+  --surface-rose-soft: color-mix(in srgb, var(--storefront-accent, #D64572) 24%, #2B1721);
+  --border-soft: color-mix(in srgb, var(--storefront-accent, #D64572) 28%, #341C28);
+  --rose-primary: color-mix(in srgb, var(--storefront-accent, #D64572) 76%, white);
+  --rose-primary-hover: color-mix(in srgb, var(--storefront-accent, #D64572) 88%, white);
   --plum-text: #FDF2F6;
   --rose-muted: #CFAAB8;
 }
@@ -122,22 +122,20 @@ body {
 }
 
 .bg-rose-cta-gradient {
+  background-color: var(--rose-primary);
   background-image: linear-gradient(
     135deg,
-    #EE749B 0%,
-    #E25884 36%,
-    #D64572 72%,
-    #C43764 100%
+    color-mix(in srgb, var(--storefront-accent, #D64572) 84%, white) 0%,
+    var(--storefront-accent, #D64572) 55%,
+    color-mix(in srgb, var(--storefront-accent, #D64572) 82%, black) 100%
   );
 }
 
 .bg-rose-cta-gradient:hover {
   background-image: linear-gradient(
     135deg,
-    #E5608A 0%,
-    #D64572 38%,
-    #C43764 74%,
-    #B02B56 100%
+    var(--storefront-accent, #D64572) 0%,
+    color-mix(in srgb, var(--storefront-accent, #D64572) 82%, black) 100%
   );
 }
 
@@ -179,8 +177,8 @@ body {
 
 .shadow-rose-button {
   box-shadow:
-    0 4px 12px -2px rgba(180, 45, 87, 0.34),
-    0 10px 22px -6px rgba(214, 69, 114, 0.28);
+    0 4px 12px -2px color-mix(in srgb, var(--storefront-accent, #D64572) 34%, transparent),
+    0 10px 22px -6px color-mix(in srgb, var(--storefront-accent, #D64572) 28%, transparent);
 }
 
 .shadow-rose-sheet {

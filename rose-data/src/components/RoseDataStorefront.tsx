@@ -81,6 +81,7 @@ export function RoseDataStorefront() {
   const [apiOrders, setApiOrders] = useState<OrderRecord[]>([]);
   const [apiAnnouncements, setApiAnnouncements] = useState<AdminAnnouncement[]>([]);
   const [isDark, setIsDark] = useState(false);
+  const [accentColor, setAccentColor] = useState("#D64572");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationBarOpen, setIsNotificationBarOpen] = useState(false);
   const [marqueeText, setMarqueeText] = useState<string | undefined>(undefined);
@@ -230,12 +231,46 @@ export function RoseDataStorefront() {
     return merged;
   }, [realRecentOrders]);
 
-  const handleToggleTheme = () => {
-    setIsDark((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle("dark", next);
-      return next;
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        const savedTheme = localStorage.getItem("rose_storefront_theme");
+        if (savedTheme === "dark") {
+          setIsDark(true);
+          document.documentElement.classList.add("dark");
+        }
+        const savedAccent = localStorage.getItem("rose_storefront_accent");
+        if (savedAccent && /^#[0-9A-Fa-f]{6}$/.test(savedAccent)) {
+          setAccentColor(savedAccent);
+          document.documentElement.style.setProperty(
+            "--storefront-accent",
+            savedAccent
+          );
+        }
+      } catch {
+        // Ignore storage errors
+      }
     });
+  }, []);
+
+  const handleSetThemeMode = (dark: boolean) => {
+    setIsDark(dark);
+    document.documentElement.classList.toggle("dark", dark);
+    try {
+      localStorage.setItem("rose_storefront_theme", dark ? "dark" : "light");
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleSelectAccentColor = (hex: string) => {
+    setAccentColor(hex);
+    document.documentElement.style.setProperty("--storefront-accent", hex);
+    try {
+      localStorage.setItem("rose_storefront_accent", hex);
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   const handleOrderCreated = (order: OrderRecord) => {
@@ -289,8 +324,10 @@ export function RoseDataStorefront() {
         orderCount={unseenOrderCount}
         unreadAlertCount={unreadAlertCount}
         isDark={isDark}
+        accentColor={accentColor}
         isMenuOpen={isMenuOpen}
-        onToggleTheme={handleToggleTheme}
+        onSetThemeMode={handleSetThemeMode}
+        onSelectAccentColor={handleSelectAccentColor}
         onOpenNotifications={handleOpenNotifications}
         onOpenOrders={handleOpenOrders}
         onToggleMenu={() => setIsMenuOpen((prev) => !prev)}

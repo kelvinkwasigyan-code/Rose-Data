@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { PwaInstallPrompt } from "./PwaInstallPrompt";
 import {
   ArrowRight,
   Bell,
+  Check,
   Menu,
   Moon,
+  Palette,
   Search,
   ShoppingBag,
   ShoppingCart,
@@ -16,12 +18,25 @@ import {
   X,
 } from "lucide-react";
 
+const STOREFRONT_ACCENTS = [
+  { name: "Rose", hex: "#D64572" },
+  { name: "Berry", hex: "#BE185D" },
+  { name: "Plum", hex: "#7E22CE" },
+  { name: "Indigo", hex: "#4F46E5" },
+  { name: "Ocean", hex: "#0284C7" },
+  { name: "Emerald", hex: "#059669" },
+  { name: "Amber", hex: "#D97706" },
+  { name: "Coral", hex: "#EA580C" },
+];
+
 interface NavbarProps {
   orderCount: number;
   unreadAlertCount: number;
   isDark: boolean;
+  accentColor: string;
   isMenuOpen: boolean;
-  onToggleTheme: () => void;
+  onSetThemeMode: (dark: boolean) => void;
+  onSelectAccentColor: (hex: string) => void;
   onOpenNotifications: () => void;
   onOpenOrders: () => void;
   onToggleMenu: () => void;
@@ -32,13 +47,38 @@ export function Navbar({
   orderCount,
   unreadAlertCount,
   isDark,
+  accentColor,
   isMenuOpen,
-  onToggleTheme,
+  onSetThemeMode,
+  onSelectAccentColor,
   onOpenNotifications,
   onOpenOrders,
   onToggleMenu,
   onCloseMenu,
 }: NavbarProps) {
+  const [themeOpen, setThemeOpen] = useState(false);
+  const themeMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!themeOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        themeMenuRef.current &&
+        !themeMenuRef.current.contains(e.target as Node)
+      ) {
+        setThemeOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setThemeOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [themeOpen]);
   useEffect(() => {
     if (!isMenuOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -99,20 +139,93 @@ export function Navbar({
               )}
             </button>
 
-            {/* Theme toggle */}
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              aria-pressed={isDark}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--surface-card)] text-[var(--plum-text)] shadow-rose-card transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
-            >
-              {isDark ? (
-                <Sun className="h-4 w-4 text-[var(--rose-primary)]" />
-              ) : (
-                <Moon className="h-4 w-4 text-[var(--rose-primary)]" />
+            {/* Theme & Accent Popover */}
+            <div ref={themeMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setThemeOpen((prev) => !prev)}
+                aria-label="Appearance: theme and accent color"
+                aria-expanded={themeOpen}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--surface-card)] text-[var(--plum-text)] shadow-rose-card transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)]"
+              >
+                {isDark ? (
+                  <Sun className="h-4 w-4 text-[var(--rose-primary)]" />
+                ) : (
+                  <Moon className="h-4 w-4 text-[var(--rose-primary)]" />
+                )}
+              </button>
+
+              {themeOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Theme and accent color picker"
+                  className="absolute -right-12 top-full z-50 mt-2.5 w-64 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-card)] p-3.5 shadow-rose-sheet sm:right-0"
+                >
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--rose-muted)]">
+                    Mode
+                  </p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-blush)] p-1">
+                    <button
+                      type="button"
+                      onClick={() => onSetThemeMode(false)}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        !isDark
+                          ? "bg-rose-cta-gradient text-white shadow-rose-button"
+                          : "text-[var(--rose-muted)] hover:text-[var(--plum-text)]"
+                      }`}
+                    >
+                      <Sun className="h-3.5 w-3.5" />
+                      <span>Light</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSetThemeMode(true)}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        isDark
+                          ? "bg-rose-cta-gradient text-white shadow-rose-button"
+                          : "text-[var(--rose-muted)] hover:text-[var(--plum-text)]"
+                      }`}
+                    >
+                      <Moon className="h-3.5 w-3.5" />
+                      <span>Dark</span>
+                    </button>
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-1.5">
+                    <Palette className="h-3.5 w-3.5 text-[var(--rose-primary)]" />
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--rose-muted)]">
+                      Accent Color
+                    </p>
+                  </div>
+                  <div className="mt-2 grid grid-cols-4 gap-2">
+                    {STOREFRONT_ACCENTS.map((c) => {
+                      const active =
+                        accentColor.toUpperCase() === c.hex.toUpperCase();
+                      return (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          title={c.name}
+                          aria-label={`Select ${c.name} accent color`}
+                          aria-pressed={active}
+                          onClick={() => onSelectAccentColor(c.hex)}
+                          style={{ backgroundColor: c.hex }}
+                          className={`flex h-9 w-full items-center justify-center rounded-xl transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rose-primary)] ${
+                            active
+                              ? "ring-2 ring-[var(--plum-text)] ring-offset-2 ring-offset-[var(--surface-card)]"
+                              : ""
+                          }`}
+                        >
+                          {active && (
+                            <Check className="h-4 w-4 text-white drop-shadow-xs" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
-            </button>
+            </div>
 
             {/* Hamburger menu button */}
             <button
