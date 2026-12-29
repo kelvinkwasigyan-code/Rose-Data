@@ -3,9 +3,12 @@ import {
   INITIAL_ANNOUNCEMENTS,
   type AdminAnnouncement,
 } from "@/data/bundles";
-import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { getAdminSession } from "@/lib/admin-auth";
+import { recordAuditLog } from "@/lib/admin-store";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendWebPushToRole } from "@/lib/web-push";
+
+let memoryAnnouncements: AdminAnnouncement[] = [...INITIAL_ANNOUNCEMENTS];
 
 export async function GET() {
   const supabase = getSupabaseAdmin();
@@ -30,13 +33,14 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    announcements: INITIAL_ANNOUNCEMENTS,
-    source: "preview",
+    announcements: memoryAnnouncements,
+    source: "memory",
   });
 }
 
 export async function POST(request: Request) {
-  if (!(await isAdminAuthenticated())) {
+  const session = await getAdminSession();
+  if (!session.authenticated) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
@@ -75,51 +79,61 @@ export async function POST(request: Request) {
       .select("id, title, message, priority, created_at")
       .single();
 
-    if (error || !data) {
-      return NextResponse.json(
-        { error: "Failed to publish announcement." },
-        { status: 500 }
-      );
-    }
-
-    void sendWebPushToRole("all", {
-      title,
-      body: message,
-      url: "/",
-      tag: `announcement-${data.id as string}`,
-    });
-
-    return NextResponse.json({
-      announcement: {
+    if (!error && data) {
+      const created: AdminAnnouncement = {
         id: data.id as string,
         title: data.title as string,
         message: data.message as string,
         priority: data.priority === "important" ? "important" : "info",
         createdAt: "Admin • Just now",
-      },
-    });
+      };
+      memoryAnnouncements = [created, ...memoryAnnouncements].slice(0, 12);
+
+      void recordAuditLog(
+        session.actorEmail,
+        "announcement_publish",
+        created.id,
+        `Published "${title}"`
+      );
+      void sendWebPushToRole("all", {
+        title,
+        body: message,
+        url: "/",
+        tag: `announcement-${created.id}`,
+      });
+
+      return NextResponse.json({ announcement: created });
+    }
   }
 
+  const fallbackCreated: AdminAnnouncement = {
+    id: `ann-${Date.now()}`,
+    title,
+    message,
+    priority,
+    createdAt: "Admin • Just now",
+  };
+  memoryAnnouncements = [fallbackCreated, ...memoryAnnouncements].slice(0, 12);
+
+  void recordAuditLog(
+    session.actorEmail,
+    "announcement_publish",
+    fallbackCreated.id,
+    `Published "${title}"`
+  );
   void sendWebPushToRole("all", {
     title,
     body: message,
     url: "/",
-    tag: `announcement-${Date.now()}`,
+    tag: `announcement-${fallbackCreated.id}`,
   });
 
-  return NextResponse.json({
-    announcement: {
-      id: `ann-${Date.now()}`,
-      title,
-      message,
-      priority,
-      createdAt: "Admin • Just now",
-    },
-  });
+  return NextResponse.json({ announcement: fallbackCreated });
 }
 
 export async function DELETE(request: Request) {
-  if (!(await isAdminAuthenticated())) {
+  const session = await getAdminSession();
+  if (!session.authenticated) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
@@ -128,6 +142,8 @@ export async function DELETE(request: Request) {
   if (!id) {
     return NextResponse.json({ error: "Missing id." }, { status: 400 });
   }
+
+  memoryAnnouncements = memoryAnnouncements.filter((a) => a.id !== id);
 
   const supabase = getSupabaseAdmin();
   if (supabase) {

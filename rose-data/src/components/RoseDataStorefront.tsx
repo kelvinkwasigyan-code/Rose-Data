@@ -26,6 +26,7 @@ import {
   subscribeRecentOrders,
   subscribeSeenAnnouncements,
   subscribeSeenOrders,
+  type AdminAnnouncement,
   type DataBundle,
   type NetworkStatusMap,
   type OrderRecord,
@@ -78,6 +79,7 @@ export function RoseDataStorefront() {
   );
   const [activeTrackingCode, setActiveTrackingCode] = useState("");
   const [apiOrders, setApiOrders] = useState<OrderRecord[]>([]);
+  const [apiAnnouncements, setApiAnnouncements] = useState<AdminAnnouncement[]>([]);
   const [isDark, setIsDark] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationBarOpen, setIsNotificationBarOpen] = useState(false);
@@ -113,6 +115,15 @@ export function RoseDataStorefront() {
           if (data?.orders && data.orders.length > 0) {
             setApiOrders(data.orders);
             setActiveTrackingCode((prev) => prev || data.orders![0].trackingCode);
+          }
+        })
+        .catch(() => {});
+
+      fetch("/api/admin/announcements")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { announcements?: AdminAnnouncement[] } | null) => {
+          if (Array.isArray(data?.announcements)) {
+            setApiAnnouncements(data.announcements);
           }
         })
         .catch(() => {});
@@ -239,9 +250,20 @@ export function RoseDataStorefront() {
     }
   };
 
+  const mergedAnnouncements = useMemo(() => {
+    const byId = new Map<string, AdminAnnouncement>();
+    for (const a of apiAnnouncements) {
+      byId.set(a.id, a);
+    }
+    for (const a of announcements) {
+      if (!byId.has(a.id)) byId.set(a.id, a);
+    }
+    return Array.from(byId.values());
+  }, [apiAnnouncements, announcements]);
+
   const handleOpenNotifications = () => {
     markAllNotificationsRead();
-    markAllAnnouncementsSeen(announcements.map((a) => a.id));
+    markAllAnnouncementsSeen(mergedAnnouncements.map((a) => a.id));
     setIsNotificationBarOpen(true);
   };
 
@@ -251,7 +273,7 @@ export function RoseDataStorefront() {
 
   const unreadAlertCount =
     notifications.filter((n) => !n.read).length +
-    announcements.filter((a) => !seenAnnouncements.includes(a.id)).length;
+    mergedAnnouncements.filter((a) => !seenAnnouncements.includes(a.id)).length;
 
   const unseenOrderCount = Object.keys(orders).filter(
     (code) => !seenOrders.includes(code)
@@ -326,7 +348,7 @@ export function RoseDataStorefront() {
       <NotificationBar
         isOpen={isNotificationBarOpen}
         notifications={notifications}
-        announcements={announcements}
+        announcements={mergedAnnouncements}
         onClose={() => setIsNotificationBarOpen(false)}
         onMarkAllRead={markAllNotificationsRead}
         onSelectOrder={handleTrackFromCheckout}

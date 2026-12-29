@@ -485,8 +485,9 @@ export function AdminAnnouncementModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, message, priority }),
       });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setFeedback("Failed to publish announcement.");
+        setFeedback(json.error || "Failed to publish announcement.");
         return;
       }
       setTitle("");
