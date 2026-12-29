@@ -2,11 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { Lock, Tag, Trash2, Unlock } from "lucide-react";
-import { NETWORK_META } from "@/data/bundles";
+import { NETWORK_META, type NetworkId } from "@/data/bundles";
 import type { AdminBundle, PromoCode } from "@/lib/admin-types";
+
+const NETWORK_ORDER: Record<NetworkId, number> = {
+  MTN: 0,
+  Telecel: 1,
+  AT: 2,
+};
+
+function parseVolumeGb(volume: string): number {
+  const gb = volume.match(/(\d+(?:\.\d+)?)\s*GB/i);
+  if (gb) return Number(gb[1]);
+  const mb = volume.match(/(\d+(?:\.\d+)?)\s*MB/i);
+  if (mb) return Number(mb[1]) / 1024;
+  return 0;
+}
 
 export default function AdminBundlesPage() {
   const [activeTab, setActiveTab] = useState<"bundles" | "promos">("bundles");
+  const [networkFilter, setNetworkFilter] = useState<NetworkId | "All">("MTN");
   const [bundles, setBundles] = useState<AdminBundle[]>([]);
   const [promos, setPromos] = useState<PromoCode[]>([]);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
@@ -51,7 +66,17 @@ export default function AdminBundlesPage() {
     syncCatalog();
     const timer = window.setInterval(syncCatalog, 15000);
     window.addEventListener("focus", syncCatalog);
-    return () => {
+    const sortedBundles = [...bundles].sort((a, b) => {
+    const netDiff = NETWORK_ORDER[a.network] - NETWORK_ORDER[b.network];
+    if (netDiff !== 0) return netDiff;
+    return parseVolumeGb(a.volume) - parseVolumeGb(b.volume);
+  });
+  const visibleBundles =
+    networkFilter === "All"
+      ? sortedBundles
+      : sortedBundles.filter((b) => b.network === networkFilter);
+
+  return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", syncCatalog);
@@ -181,6 +206,16 @@ export default function AdminBundlesPage() {
     });
   };
 
+  const sortedBundles = [...bundles].sort((a, b) => {
+    const netDiff = NETWORK_ORDER[a.network] - NETWORK_ORDER[b.network];
+    if (netDiff !== 0) return netDiff;
+    return parseVolumeGb(a.volume) - parseVolumeGb(b.volume);
+  });
+  const visibleBundles =
+    networkFilter === "All"
+      ? sortedBundles
+      : sortedBundles.filter((b) => b.network === networkFilter);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -278,6 +313,39 @@ export default function AdminBundlesPage() {
             </div>
           )}
 
+          {/* Network Separation Tabs */}
+          <div
+            role="tablist"
+            aria-label="Filter admin bundles by network"
+            className="grid grid-cols-4 gap-1.5 rounded-2xl border border-[#F3DCE3] bg-white p-1.5 shadow-rose-card sm:inline-flex"
+          >
+            {(["MTN", "Telecel", "AT", "All"] as const).map((net) => {
+              const active = networkFilter === net;
+              const count =
+                net === "All"
+                  ? bundles.length
+                  : bundles.filter((b) => b.network === net).length;
+              return (
+                <button
+                  key={net}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setNetworkFilter(net)}
+                  className={`rounded-xl px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    active
+                      ? net === "All"
+                        ? "bg-rose-cta-gradient text-white shadow-rose-button"
+                        : NETWORK_META[net].ctaButton
+                      : "text-[#7A5965] hover:bg-[#FFF7F9] hover:text-[#2E1A22]"
+                  }`}
+                >
+                  {net} ({count})
+                </button>
+              );
+            })}
+          </div>
+
           <div className="hidden overflow-x-auto rounded-3xl border border-[#F3DCE3] bg-white p-5 shadow-rose-card lg:block">
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
@@ -292,13 +360,23 @@ export default function AdminBundlesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F3DCE3]/70">
-                {bundles.map((b) => {
+                {visibleBundles.map((b) => {
                   const netMeta = NETWORK_META[b.network];
                   const marginGhs = b.priceGhs - b.wholesaleCostGhs;
                   const marginPct =
                     b.priceGhs > 0 ? (marginGhs / b.priceGhs) * 100 : 0;
 
-                  return (
+                  const sortedBundles = [...bundles].sort((a, b) => {
+    const netDiff = NETWORK_ORDER[a.network] - NETWORK_ORDER[b.network];
+    if (netDiff !== 0) return netDiff;
+    return parseVolumeGb(a.volume) - parseVolumeGb(b.volume);
+  });
+  const visibleBundles =
+    networkFilter === "All"
+      ? sortedBundles
+      : sortedBundles.filter((b) => b.network === networkFilter);
+
+  return (
                     <tr key={b.id}>
                       <td className="py-3 pr-4">
                         <span
@@ -396,13 +474,23 @@ export default function AdminBundlesPage() {
 
           {/* Zero-horizontal-scroll Mobile Bundle Cards */}
           <div className="space-y-3 lg:hidden">
-            {bundles.map((b) => {
+            {visibleBundles.map((b) => {
               const netMeta = NETWORK_META[b.network];
               const marginGhs = b.priceGhs - b.wholesaleCostGhs;
               const marginPct =
                 b.priceGhs > 0 ? (marginGhs / b.priceGhs) * 100 : 0;
 
-              return (
+              const sortedBundles = [...bundles].sort((a, b) => {
+    const netDiff = NETWORK_ORDER[a.network] - NETWORK_ORDER[b.network];
+    if (netDiff !== 0) return netDiff;
+    return parseVolumeGb(a.volume) - parseVolumeGb(b.volume);
+  });
+  const visibleBundles =
+    networkFilter === "All"
+      ? sortedBundles
+      : sortedBundles.filter((b) => b.network === networkFilter);
+
+  return (
                 <div
                   key={b.id}
                   className="rounded-2xl border border-[#F3DCE3] bg-white p-4 shadow-rose-card"

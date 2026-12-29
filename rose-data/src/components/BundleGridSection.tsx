@@ -22,6 +22,14 @@ interface BundleGridSectionProps {
   onSelectBundle: (bundle: DataBundle) => void;
 }
 
+function parseVolumeGb(volume: string): number {
+  const gb = volume.match(/(\d+(?:\.\d+)?)\s*GB/i);
+  if (gb) return Number(gb[1]);
+  const mb = volume.match(/(\d+(?:\.\d+)?)\s*MB/i);
+  if (mb) return Number(mb[1]) / 1024;
+  return 0;
+}
+
 export function BundleGridSection({
   bundles,
   networkStatuses,
@@ -29,9 +37,9 @@ export function BundleGridSection({
 }: BundleGridSectionProps) {
   const [activeNetwork, setActiveNetwork] = useState<NetworkId>("MTN");
 
-  const filteredBundles = bundles.filter(
-    (b) => b.network === activeNetwork
-  );
+  const filteredBundles = bundles
+    .filter((b) => b.network === activeNetwork)
+    .sort((a, b) => parseVolumeGb(a.volume) - parseVolumeGb(b.volume));
 
   return (
     <section
