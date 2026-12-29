@@ -6,6 +6,7 @@ import {
   ADMIN_PRICING_UNLOCK_COOKIE,
   createAdminSessionToken,
   getAdminSession,
+  listActiveAdminSessions,
   registerAdminSession,
   SUPABASE_ACCESS_COOKIE,
   verifyHashedOrEnvPassword,
@@ -28,6 +29,14 @@ function getClientIp(request: Request): string {
     request.headers.get("x-real-ip") ||
     "local"
   );
+}
+
+function getClientLocation(request: Request): string {
+  const city = request.headers.get("x-vercel-ip-city")?.trim();
+  const region = request.headers.get("x-vercel-ip-country-region")?.trim();
+  const country = request.headers.get("x-vercel-ip-country")?.trim();
+  const parts = [city, region, country].filter(Boolean);
+  return parts.length > 0 ? decodeURIComponent(parts.join(", ")) : "";
 }
 
 export async function GET() {
@@ -142,6 +151,12 @@ export async function POST(request: Request) {
     );
   }
 
+  const previousSessions = await listActiveAdminSessions();
+  const lastSession = previousSessions[0];
+  const location = getClientLocation(request);
+  const ipChanged = Boolean(lastSession && lastSession.ipAddress !== ip);
+  const isFirstSession = previousSessions.length === 0;
+
   await registerAdminSession({
     id: created.sessionId,
     actorEmail,
@@ -151,9 +166,25 @@ export async function POST(request: Request) {
   });
 
   const response = NextResponse.json({ authenticated: true, actorEmail });
-  const loginLines = [`Actor: ${actorEmail}`, `IP: ${ip}`];
-  void sendTelegramAlert("security", "Admin Signed In", loginLines);
-  void sendResendAlert("security", "Admin Signed In", loginLines);
+  if (isFirstSession || ipChanged) {
+    const loginLines = [
+      `Actor: ${actorEmail}`,
+      ...(location ? [`Location: ${location}`] : []),
+      `IP: ${ip}`,
+    ];
+    await Promise.allSettled([
+      sendTelegramAlert(
+        "security",
+        ipChanged ? "Admin Signed In (New Location)" : "Admin Signed In",
+        loginLines
+      ),
+      sendResendAlert(
+        "security",
+        ipChanged ? "Admin Signed In (New Location)" : "Admin Signed In",
+        loginLines
+      ),
+    ]);
+  }
   response.cookies.set(ADMIN_COOKIE_NAME, created.token, {
     httpOnly: true,
     sameSite: "lax",
