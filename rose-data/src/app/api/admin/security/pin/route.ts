@@ -11,10 +11,14 @@ import {
   recordAuditLog,
   saveStoreSettings,
 } from "@/lib/admin-store";
+import {
+  clearRateLimit,
+  isRateLimited,
+  recordFailedAttempt,
+} from "@/lib/rate-limit";
 
 const MAX_PIN_ATTEMPTS = 5;
 const PIN_WINDOW_MS = 15 * 60 * 1000;
-const failedPinAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function getClientIp(request: Request): string {
   return (
@@ -86,9 +90,8 @@ export async function POST(request: Request) {
   }
 
   const ip = getClientIp(request);
-  const now = Date.now();
-  const record = failedPinAttempts.get(ip);
-  if (record && now < record.resetAt && record.count >= MAX_PIN_ATTEMPTS) {
+  const rateKey = `admin_pin:${ip}`;
+  if (await isRateLimited(rateKey, MAX_PIN_ATTEMPTS)) {
     return NextResponse.json(
       { error: "Too many failed attempts. Try again in 15 minutes or sign in with password." },
       { status: 429 }
@@ -114,11 +117,7 @@ export async function POST(request: Request) {
 
   const valid = verifyHashedOrEnvPassword(pin, settings.adminPinHash);
   if (!valid) {
-    const current =
-      record && now < record.resetAt
-        ? { count: record.count + 1, resetAt: record.resetAt }
-        : { count: 1, resetAt: now + PIN_WINDOW_MS };
-    failedPinAttempts.set(ip, current);
+    await recordFailedAttempt(rateKey, PIN_WINDOW_MS);
 
     return NextResponse.json(
       { error: "Incorrect 6-digit code." },
@@ -126,7 +125,7 @@ export async function POST(request: Request) {
     );
   }
 
-  failedPinAttempts.delete(ip);
+  await clearRateLimit(rateKey);
   const response = NextResponse.json({ unlocked: true });
   response.cookies.set(ADMIN_LAST_ACTIVE_COOKIE, String(Date.now()), {
     httpOnly: true,

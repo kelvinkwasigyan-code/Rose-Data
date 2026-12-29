@@ -104,7 +104,7 @@ create index if not exists orders_created_at_idx on public.orders (created_at de
 
 create table if not exists public.network_statuses (
   network text primary key check (network in ('MTN', 'Telecel', 'AT')),
-  status text not null default 'Fast' check (status in ('Fast', 'Normal', 'Delayed')),
+  status text not null default 'Fast' check (status in ('Fast', 'Normal', 'Delayed', 'Paused')),
   updated_at timestamptz not null default now()
 );
 
@@ -125,11 +125,24 @@ create table if not exists public.push_subscriptions (
   created_at timestamptz not null default now()
 );
 
--- Enable Row Level Security
+create table if not exists public.rate_limits (
+  key text primary key,
+  count integer not null default 1,
+  reset_at timestamptz not null
+);
+
+-- Enable Row Level Security on all tables
 alter table public.bundles enable row level security;
 alter table public.orders enable row level security;
 alter table public.network_statuses enable row level security;
 alter table public.announcements enable row level security;
+alter table public.promo_codes enable row level security;
+alter table public.store_settings enable row level security;
+alter table public.admin_audit_logs enable row level security;
+alter table public.webhook_logs enable row level security;
+alter table public.admin_sessions enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.rate_limits enable row level security;
 
 -- Public read policies (bundles, network_statuses, active announcements)
 drop policy if exists "Public can read active bundles" on public.bundles;

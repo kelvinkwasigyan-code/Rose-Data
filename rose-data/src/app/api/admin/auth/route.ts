@@ -11,12 +11,16 @@ import {
   verifyHashedOrEnvPassword,
 } from "@/lib/admin-auth";
 import { getStoreSettings } from "@/lib/admin-store";
+import {
+  clearRateLimit,
+  isRateLimited,
+  recordFailedAttempt,
+} from "@/lib/rate-limit";
 import { sendResendAlert } from "@/lib/resend";
 import { sendTelegramAlert } from "@/lib/telegram";
 
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
-const failedAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function getClientIp(request: Request): string {
   return (
@@ -36,10 +40,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const now = Date.now();
-  const record = failedAttempts.get(ip);
+  const rateKey = `admin_login:${ip}`;
 
-  if (record && now < record.resetAt && record.count >= MAX_ATTEMPTS) {
+  if (await isRateLimited(rateKey, MAX_ATTEMPTS)) {
     const lockLines = [
       `IP: ${ip}`,
       "5+ failed login attempts in 15 minutes",
@@ -78,7 +81,7 @@ export async function POST(request: Request) {
       (data.user?.user_metadata?.role as string | undefined);
 
     if (!error && data.session && role === "admin") {
-      failedAttempts.delete(ip);
+      await clearRateLimit(rateKey);
       const response = NextResponse.json({
         authenticated: true,
         actorEmail: data.user?.email ?? email,
@@ -123,11 +126,7 @@ export async function POST(request: Request) {
   const valid = verifyHashedOrEnvPassword(password, settings.adminPasswordHash);
 
   if (!valid) {
-    const current =
-      record && now < record.resetAt
-        ? { count: record.count + 1, resetAt: record.resetAt }
-        : { count: 1, resetAt: now + WINDOW_MS };
-    failedAttempts.set(ip, current);
+    await recordFailedAttempt(rateKey, WINDOW_MS);
 
     return NextResponse.json(
       { error: "Incorrect admin credentials." },
@@ -135,7 +134,7 @@ export async function POST(request: Request) {
     );
   }
 
-  failedAttempts.delete(ip);
+  await clearRateLimit(rateKey);
   const actorEmail = email || "admin@rosedata.gh";
   const created = createAdminSessionToken(actorEmail);
   if (!created) {
