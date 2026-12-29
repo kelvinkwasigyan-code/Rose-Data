@@ -266,6 +266,7 @@ export async function saveStoreSettings(
 }
 
 export async function getAdminBundles(): Promise<AdminBundle[]> {
+  let dbBundles: AdminBundle[] = [];
   const supabase = getSupabaseAdmin();
   if (supabase) {
     const { data, error } = await supabase
@@ -277,7 +278,7 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
       .order("price_ghs", { ascending: true });
 
     if (!error && data) {
-      return data.map((row) => ({
+      dbBundles = data.map((row) => ({
         id: row.id as string,
         network: row.network as AdminBundle["network"],
         volume: row.volume as string,
@@ -294,51 +295,69 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
   if (isBundleServerConfigured()) {
     const providerCatalog = await fetchAvailableBundles();
     if (providerCatalog && providerCatalog.length > 0) {
-      const existingById = new Map<string, AdminBundle>();
+      const savedById = new Map<string, AdminBundle>();
+      const savedByNetVol = new Map<string, AdminBundle>();
       for (const b of memoryBundles) {
-        existingById.set(b.id.toUpperCase(), b);
+        savedById.set(b.id.toUpperCase(), b);
+      }
+      for (const b of dbBundles) {
+        savedById.set(b.id.toUpperCase(), b);
+        savedByNetVol.set(
+          `${b.network}:${b.volume.replace(/\s+/g, "").toUpperCase()}`,
+          b
+        );
       }
 
-      memoryBundles = providerCatalog
-        .map((p) => {
-          const existing = existingById.get(p.id.toUpperCase());
-          if (existing) {
-            return {
-              ...existing,
-              wholesaleCostGhs: p.wholesaleCostGhs,
-              validity: p.validity || existing.validity,
-            };
-          }
+      memoryBundles = providerCatalog.map((p) => {
+        const netVolKey = `${p.network}:${p.volume.replace(/\s+/g, "").toUpperCase()}`;
+        const existing =
+          savedById.get(p.id.toUpperCase()) ?? savedByNetVol.get(netVolKey);
+        if (existing) {
           return {
+            ...existing,
             id: p.id,
             network: p.network,
             volume: p.volume,
             wholesaleCostGhs: p.wholesaleCostGhs,
-            priceGhs: Number((p.wholesaleCostGhs * 1.15).toFixed(2)),
-            validity: p.validity,
-            tagline: p.tagline,
-            inStock: true,
-            popular: p.popular,
+            validity: p.validity || existing.validity,
+            tagline: p.tagline || existing.tagline,
           };
-        })
-        .sort((a, b) => a.priceGhs - b.priceGhs);
+        }
+        return {
+          id: p.id,
+          network: p.network,
+          volume: p.volume,
+          wholesaleCostGhs: p.wholesaleCostGhs,
+          priceGhs: Number((p.wholesaleCostGhs * 1.15).toFixed(2)),
+          validity: p.validity,
+          tagline: p.tagline,
+          inStock: true,
+          popular: p.popular,
+        };
+      });
+
+      return memoryBundles;
     }
   }
 
-  return memoryBundles;
+  return dbBundles.length > 0 ? dbBundles : memoryBundles;
 }
 
 export async function upsertAdminBundle(
   bundle: AdminBundle
 ): Promise<AdminBundle> {
-  const exists = memoryBundles.some((b) => b.id === bundle.id);
+  const exists = memoryBundles.some(
+    (b) => b.id.toUpperCase() === bundle.id.toUpperCase()
+  );
   memoryBundles = exists
-    ? memoryBundles.map((b) => (b.id === bundle.id ? bundle : b))
+    ? memoryBundles.map((b) =>
+        b.id.toUpperCase() === bundle.id.toUpperCase() ? bundle : b
+      )
     : [bundle, ...memoryBundles];
 
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    await supabase.from("bundles").upsert(
+    const { error } = await supabase.from("bundles").upsert(
       {
         id: bundle.id,
         network: bundle.network,
@@ -353,6 +372,9 @@ export async function upsertAdminBundle(
       },
       { onConflict: "id" }
     );
+    if (error) {
+      throw new Error(`Failed to save bundle: ${error.message}`);
+    }
   }
   return bundle;
 }

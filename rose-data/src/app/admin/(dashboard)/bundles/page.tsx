@@ -371,22 +371,36 @@ export default function AdminBundlesPage() {
                       </td>
                       <td className="py-3 pr-4 text-xs font-bold text-[#2E1A22] tabular-slashed">
                         {editingId === b.id ? (
-                          <div className="flex items-center gap-1.5">
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              void handleSaveInlinePrice(b);
+                            }}
+                            className="flex items-center gap-1.5"
+                          >
                             <input
                               type="number"
                               step="0.01"
+                              min="0.01"
+                              autoFocus
                               value={editPrice}
                               onChange={(e) => setEditPrice(e.target.value)}
                               className="w-20 rounded-lg border border-[#F3DCE3] bg-[#FFF7F9] px-2 py-1 text-xs font-bold text-[#2E1A22]"
                             />
                             <button
-                              type="button"
-                              onClick={() => void handleSaveInlinePrice(b)}
+                              type="submit"
                               className="rounded-full bg-rose-cta-gradient px-2.5 py-1 text-[11px] font-semibold text-white whitespace-nowrap"
                             >
                               Save
                             </button>
-                          </div>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="rounded-full border border-[#F3DCE3] bg-white px-2 py-1 text-[11px] font-semibold text-[#7A5965] whitespace-nowrap"
+                            >
+                              Cancel
+                            </button>
+                          </form>
                         ) : (
                           <button
                             type="button"
@@ -505,7 +519,13 @@ export default function AdminBundlesPage() {
                   </div>
 
                   {editingId === b.id ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void handleSaveInlinePrice(b);
+                      }}
+                      className="mt-3 flex flex-wrap items-center gap-2"
+                    >
                       <span className="inline-flex items-center gap-1 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1.5 text-xs font-medium text-[#7A5965] tabular-slashed">
                         <Lock className="h-3 w-3 shrink-0" />
                         <span>Cost GHS {b.wholesaleCostGhs.toFixed(2)}</span>
@@ -513,19 +533,27 @@ export default function AdminBundlesPage() {
                       <input
                         type="number"
                         step="0.01"
+                        min="0.01"
+                        autoFocus
                         value={editPrice}
                         onChange={(e) => setEditPrice(e.target.value)}
                         placeholder="Selling Price"
                         className="w-24 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1.5 text-xs font-bold text-[#2E1A22]"
                       />
                       <button
-                        type="button"
-                        onClick={() => void handleSaveInlinePrice(b)}
+                        type="submit"
                         className="rounded-full bg-rose-cta-gradient px-3.5 py-1.5 text-xs font-semibold text-white whitespace-nowrap"
                       >
                         Save
                       </button>
-                    </div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="rounded-full border border-[#F3DCE3] bg-white px-3 py-1.5 text-xs font-semibold text-[#7A5965] whitespace-nowrap"
+                      >
+                        Cancel
+                      </button>
+                    </form>
                   ) : (
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <button

@@ -8,14 +8,12 @@ import {
   type OrderRecord,
 } from "@/data/bundles";
 import {
-  fetchAvailableBundles,
-  isBundleServerConfigured,
-} from "@/lib/bundle-server";
-import {
+  getAdminBundles,
   getStoreSettings,
   incrementPromoUsage,
   validatePromoCode,
 } from "@/lib/admin-store";
+import { isBundleServerConfigured } from "@/lib/bundle-server";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { getPaystackSecretKey } from "@/lib/paystack";
 import { getSupabaseAdmin } from "@/lib/supabase";
@@ -36,40 +34,17 @@ const GHANA_PHONE_REGEX = /^0[235][0-9]{8}$/;
 async function findBundle(
   bundleId: string
 ): Promise<(DataBundle & { wholesaleCostGhs?: number }) | null> {
-  const providerCatalog = await fetchAvailableBundles();
-  if (providerCatalog) {
-    const match = providerCatalog.find(
+  const adminBundles = await getAdminBundles();
+  const match = adminBundles.find(
+    (item) => item.id.toUpperCase() === bundleId.toUpperCase()
+  );
+  if (match) return match;
+
+  return (
+    DATA_BUNDLES.find(
       (item) => item.id.toUpperCase() === bundleId.toUpperCase()
-    );
-    if (match) return match;
-  }
-
-  const supabase = getSupabaseAdmin();
-  if (supabase) {
-    const { data, error } = await supabase
-      .from("bundles")
-      .select(
-        "id, network, volume, wholesale_cost_ghs, price_ghs, validity, tagline, popular"
-      )
-      .eq("id", bundleId)
-      .eq("active", true)
-      .maybeSingle();
-
-    if (!error && data) {
-      return {
-        id: data.id as string,
-        network: data.network as NetworkId,
-        volume: data.volume as string,
-        wholesaleCostGhs: Number(data.wholesale_cost_ghs ?? 0),
-        priceGhs: Number(data.price_ghs),
-        validity: data.validity as string,
-        tagline: data.tagline as string,
-        popular: Boolean(data.popular),
-      };
-    }
-  }
-
-  return DATA_BUNDLES.find((item) => item.id === bundleId) ?? null;
+    ) ?? null
+  );
 }
 
 export async function POST(request: Request) {
