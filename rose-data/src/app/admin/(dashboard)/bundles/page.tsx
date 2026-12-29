@@ -31,7 +31,6 @@ export default function AdminBundlesPage() {
   const [unlocking, setUnlocking] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState("");
-  const [editWholesale, setEditWholesale] = useState("");
 
   const [pCode, setPCode] = useState("");
   const [pType, setPType] = useState<"percent" | "flat">("percent");
@@ -98,7 +97,6 @@ export default function AdminBundlesPage() {
 
   const handleSaveInlinePrice = async (bundle: AdminBundle) => {
     const nextPrice = Number(editPrice);
-    const nextWholesale = Number(editWholesale);
     if (!Number.isFinite(nextPrice) || nextPrice <= 0) return;
 
     const res = await fetch("/api/admin/bundles", {
@@ -107,9 +105,6 @@ export default function AdminBundlesPage() {
       body: JSON.stringify({
         id: bundle.id,
         priceGhs: nextPrice,
-        wholesaleCostGhs: Number.isFinite(nextWholesale)
-          ? nextWholesale
-          : bundle.wholesaleCostGhs,
       }),
     });
     if (res.ok) {
@@ -119,9 +114,6 @@ export default function AdminBundlesPage() {
             ? {
                 ...b,
                 priceGhs: nextPrice,
-                wholesaleCostGhs: Number.isFinite(nextWholesale)
-                  ? nextWholesale
-                  : b.wholesaleCostGhs,
               }
             : b
         )
@@ -369,17 +361,13 @@ export default function AdminBundlesPage() {
                         {b.volume} ({b.validity})
                       </td>
                       <td className="py-3 pr-4 text-xs font-medium text-[#7A5965] tabular-slashed">
-                        {editingId === b.id ? (
-                          <input
-                            type="number"
-                            step="0.01"
-                            value={editWholesale}
-                            onChange={(e) => setEditWholesale(e.target.value)}
-                            className="w-20 rounded-lg border border-[#F3DCE3] bg-[#FFF7F9] px-2 py-1 text-xs font-semibold text-[#2E1A22]"
-                          />
-                        ) : (
-                          `GHS ${b.wholesaleCostGhs.toFixed(2)}`
-                        )}
+                        <span
+                          title="Wholesale cost is locked to provider rates"
+                          className="inline-flex items-center gap-1"
+                        >
+                          <Lock className="h-3 w-3 shrink-0 text-[#7A5965]/70" />
+                          <span>GHS {b.wholesaleCostGhs.toFixed(2)}</span>
+                        </span>
                       </td>
                       <td className="py-3 pr-4 text-xs font-bold text-[#2E1A22] tabular-slashed">
                         {editingId === b.id ? (
@@ -406,7 +394,6 @@ export default function AdminBundlesPage() {
                             onClick={() => {
                               setEditingId(b.id);
                               setEditPrice(String(b.priceGhs));
-                              setEditWholesale(String(b.wholesaleCostGhs));
                             }}
                             title={
                               pricingUnlocked
@@ -519,20 +506,16 @@ export default function AdminBundlesPage() {
 
                   {editingId === b.id ? (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <input
-                        type="number"
-                        step="0.01"
-                        value={editWholesale}
-                        onChange={(e) => setEditWholesale(e.target.value)}
-                        placeholder="Cost"
-                        className="w-24 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1.5 text-xs font-semibold text-[#2E1A22]"
-                      />
+                      <span className="inline-flex items-center gap-1 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1.5 text-xs font-medium text-[#7A5965] tabular-slashed">
+                        <Lock className="h-3 w-3 shrink-0" />
+                        <span>Cost GHS {b.wholesaleCostGhs.toFixed(2)}</span>
+                      </span>
                       <input
                         type="number"
                         step="0.01"
                         value={editPrice}
                         onChange={(e) => setEditPrice(e.target.value)}
-                        placeholder="Price"
+                        placeholder="Selling Price"
                         className="w-24 rounded-xl border border-[#F3DCE3] bg-[#FFF7F9] px-2.5 py-1.5 text-xs font-bold text-[#2E1A22]"
                       />
                       <button
@@ -551,7 +534,6 @@ export default function AdminBundlesPage() {
                         onClick={() => {
                           setEditingId(b.id);
                           setEditPrice(String(b.priceGhs));
-                          setEditWholesale(String(b.wholesaleCostGhs));
                         }}
                         className="rounded-full border border-[#F3DCE3] bg-white px-3 py-1.5 text-xs font-semibold text-[#2E1A22] disabled:opacity-50 whitespace-nowrap"
                       >

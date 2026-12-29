@@ -95,9 +95,7 @@ export async function PATCH(request: Request) {
   const updated: AdminBundle = {
     ...existing,
     ...body,
-    wholesaleCostGhs: Number(
-      body.wholesaleCostGhs ?? existing.wholesaleCostGhs
-    ),
+    wholesaleCostGhs: existing.wholesaleCostGhs,
     priceGhs: Number(body.priceGhs ?? existing.priceGhs),
   };
 
