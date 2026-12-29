@@ -10,6 +10,7 @@ import { sendWebPushToRole } from "@/lib/web-push";
 
 function toOrderStep(rawStatus: string): OrderStep {
   if (rawStatus === "delivered") return "delivered";
+  if (rawStatus === "failed" || rawStatus === "refunded") return "on_hold";
   if (rawStatus === "processing" || rawStatus === "dispatched") {
     return "dispatched";
   }

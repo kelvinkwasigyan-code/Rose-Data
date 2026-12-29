@@ -9,6 +9,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 
 function toOrderStep(rawStatus: string): OrderStep {
   if (rawStatus === "delivered") return "delivered";
+  if (rawStatus === "failed" || rawStatus === "refunded") return "on_hold";
   if (rawStatus === "processing" || rawStatus === "dispatched") {
     return "dispatched";
   }
@@ -130,7 +131,14 @@ export async function GET(request: Request) {
       .select(
         "tracking_code, network, bundle_volume, price_ghs, recipient_phone, recipient_name, gift_note, payment_method, status, estimated_delivery, created_at"
       )
-      .in("status", ["paid", "confirmed", "processing", "dispatched", "delivered"])
+      .in("status", [
+        "paid",
+        "confirmed",
+        "processing",
+        "dispatched",
+        "delivered",
+        "failed",
+      ])
       .order("created_at", { ascending: false })
       .limit(25);
 
@@ -165,7 +173,8 @@ export async function GET(request: Request) {
     (o) =>
       o.status === "paid" ||
       o.status === "processing" ||
-      o.status === "delivered"
+      o.status === "delivered" ||
+      o.status === "failed"
   );
 
   return NextResponse.json({
@@ -179,7 +188,11 @@ export async function GET(request: Request) {
       status: toOrderStep(o.status),
       createdAt: new Date(o.createdAt).toLocaleString(),
       estimatedDelivery:
-        o.status === "delivered" ? "Delivered" : "Processing via Bundle Server",
+        o.status === "delivered"
+          ? "Delivered"
+          : o.status === "failed" || o.status === "refunded"
+            ? "On Hold — Awaiting verification"
+            : "Processing on carrier network",
     })),
   });
 }

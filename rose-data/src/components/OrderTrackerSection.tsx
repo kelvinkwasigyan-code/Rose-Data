@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   PackageCheck,
@@ -35,6 +36,7 @@ const STEP_INDEX: Record<OrderStep, number> = {
   confirmed: 1,
   dispatched: 2,
   delivered: 3,
+  on_hold: 2,
 };
 
 export function OrderTrackerSection({
@@ -263,32 +265,45 @@ export function OrderTrackerSection({
 
                   <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
                     {STEPS.map((step, index) => {
+                      const isOnHold = matchedOrder.status === "on_hold";
                       const currentIdx = STEP_INDEX[matchedOrder.status];
                       const isCompleted = index <= currentIdx;
                       const isCurrent = index === currentIdx;
+                      const stepLabel =
+                        isOnHold && index === 2 ? "On Hold" : step.label;
+                      const stepDetail =
+                        isOnHold && index === 2
+                          ? "Awaiting verification"
+                          : step.detail;
 
                       return (
                         <li
                           key={step.key}
                           className={`relative flex flex-col rounded-xl border p-2.5 transition-colors sm:p-3 ${
-                            isCurrent
-                              ? "border-[var(--rose-primary)] bg-[var(--surface-card)] shadow-rose-card"
-                              : isCompleted
-                                ? "border-[var(--border-soft)] bg-[var(--surface-card)]/90"
-                                : "border-[var(--border-soft)]/60 bg-[var(--surface-card)]/40 opacity-65"
+                            isCurrent && isOnHold
+                              ? "border-[#F59E0B] bg-[#FFFBEB] shadow-rose-card dark:border-[#78350F] dark:bg-[#2E2311]"
+                              : isCurrent
+                                ? "border-[var(--rose-primary)] bg-[var(--surface-card)] shadow-rose-card"
+                                : isCompleted
+                                  ? "border-[var(--border-soft)] bg-[var(--surface-card)]/90"
+                                  : "border-[var(--border-soft)]/60 bg-[var(--surface-card)]/40 opacity-65"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1.5">
                             <span
                               className={`flex h-6 w-6 items-center justify-center rounded-full ${
-                                isCurrent
-                                  ? "bg-rose-cta-gradient text-white"
-                                  : isCompleted
-                                    ? "bg-[var(--surface-rose-soft)] text-[var(--rose-primary)]"
-                                    : "bg-[var(--surface-tint)] text-[var(--rose-muted)]"
+                                isCurrent && isOnHold
+                                  ? "bg-[#F59E0B] text-white"
+                                  : isCurrent
+                                    ? "bg-rose-cta-gradient text-white"
+                                    : isCompleted
+                                      ? "bg-[var(--surface-rose-soft)] text-[var(--rose-primary)]"
+                                      : "bg-[var(--surface-tint)] text-[var(--rose-muted)]"
                               }`}
                             >
-                              {index === 3 ? (
+                              {isCurrent && isOnHold ? (
+                                <AlertTriangle className="h-3.5 w-3.5" />
+                              ) : index === 3 ? (
                                 <PackageCheck className="h-3.5 w-3.5" />
                               ) : index === 2 ? (
                                 <Send className="h-3 w-3" />
@@ -301,10 +316,10 @@ export function OrderTrackerSection({
                             </span>
                           </div>
                           <p className="mt-2 text-xs font-bold text-[var(--plum-text)]">
-                            {step.label}
+                            {stepLabel}
                           </p>
                           <p className="mt-0.5 text-[11px] font-medium leading-snug text-[var(--rose-muted)]">
-                            {step.detail}
+                            {stepDetail}
                           </p>
                         </li>
                       );
@@ -313,9 +328,23 @@ export function OrderTrackerSection({
                 </div>
 
                 <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--rose-primary)]">
-                    <Clock className="h-3.5 w-3.5 shrink-0" />
-                    <span>{matchedOrder.estimatedDelivery}</span>
+                  <div
+                    className={`flex items-center gap-1.5 text-xs font-semibold ${
+                      matchedOrder.status === "on_hold"
+                        ? "text-[#B45309] dark:text-[#FCD34D]"
+                        : "text-[var(--rose-primary)]"
+                    }`}
+                  >
+                    {matchedOrder.status === "on_hold" ? (
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span>
+                      {matchedOrder.status === "on_hold"
+                        ? "On Hold — Awaiting verification"
+                        : matchedOrder.estimatedDelivery}
+                    </span>
                   </div>
 
                   <button

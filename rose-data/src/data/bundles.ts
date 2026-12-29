@@ -76,7 +76,12 @@ export interface DataBundle {
   popular?: boolean;
 }
 
-export type OrderStep = "placed" | "confirmed" | "dispatched" | "delivered";
+export type OrderStep =
+  | "placed"
+  | "confirmed"
+  | "dispatched"
+  | "delivered"
+  | "on_hold";
 
 export interface OrderRecord {
   trackingCode: string;
