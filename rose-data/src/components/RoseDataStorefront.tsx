@@ -39,7 +39,6 @@ import { CheckoutBottomSheet } from "./CheckoutBottomSheet";
 import { NotificationBar } from "./NotificationBar";
 import { Footer } from "./Footer";
 import { AnnouncementMarquee } from "./AnnouncementMarquee";
-import { FloatingSupportButton } from "./FloatingSupportButton";
 
 export function RoseDataStorefront() {
   const [bundles, setBundles] = useState<DataBundle[]>(DATA_BUNDLES);
@@ -379,8 +378,6 @@ export function RoseDataStorefront() {
       </main>
 
       <Footer />
-
-      <FloatingSupportButton />
 
       {(selectedBundle || verifiedOrder) && (
         <CheckoutBottomSheet
