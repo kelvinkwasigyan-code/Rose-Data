@@ -40,8 +40,26 @@ import { NotificationBar } from "./NotificationBar";
 import { Footer } from "./Footer";
 import { AnnouncementMarquee } from "./AnnouncementMarquee";
 
-export function RoseDataStorefront() {
-  const [bundles, setBundles] = useState<DataBundle[]>(DATA_BUNDLES);
+export interface RoseDataStorefrontProps {
+  initialBundles?: DataBundle[];
+  initialNetworkStatuses?: NetworkStatusMap;
+  initialSettings?: {
+    marqueeText?: string;
+    marqueeEnabled?: boolean;
+    maintenanceMode?: boolean;
+    maintenanceMessage?: string;
+    paystackFeeMode?: "absorb" | "pass_to_customer";
+  };
+}
+
+export function RoseDataStorefront({
+  initialBundles,
+  initialNetworkStatuses,
+  initialSettings,
+}: RoseDataStorefrontProps = {}) {
+  const [bundles, setBundles] = useState<DataBundle[]>(
+    initialBundles && initialBundles.length > 0 ? initialBundles : DATA_BUNDLES
+  );
   const [selectedBundle, setSelectedBundle] = useState<DataBundle | null>(null);
   const [verifiedOrder, setVerifiedOrder] = useState<OrderRecord | null>(null);
   const recentOrders = useSyncExternalStore(
@@ -55,7 +73,7 @@ export function RoseDataStorefront() {
     getNetworkStatusesServerSnapshot
   );
   const [apiNetworkStatuses, setApiNetworkStatuses] =
-    useState<NetworkStatusMap | null>(null);
+    useState<NetworkStatusMap | null>(initialNetworkStatuses ?? null);
   const networkStatuses = apiNetworkStatuses ?? localNetworkStatuses;
   const notifications = useSyncExternalStore(
     subscribeNotifications,
@@ -84,13 +102,21 @@ export function RoseDataStorefront() {
   const [accentColor, setAccentColor] = useState("#D64572");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isNotificationBarOpen, setIsNotificationBarOpen] = useState(false);
-  const [marqueeText, setMarqueeText] = useState<string | undefined>(undefined);
-  const [marqueeEnabled, setMarqueeEnabled] = useState(true);
-  const [maintenanceMode, setMaintenanceMode] = useState(false);
-  const [maintenanceMessage, setMaintenanceMessage] = useState("");
+  const [marqueeText, setMarqueeText] = useState<string | undefined>(
+    initialSettings?.marqueeText
+  );
+  const [marqueeEnabled, setMarqueeEnabled] = useState(
+    initialSettings?.marqueeEnabled ?? true
+  );
+  const [maintenanceMode, setMaintenanceMode] = useState(
+    initialSettings?.maintenanceMode ?? false
+  );
+  const [maintenanceMessage, setMaintenanceMessage] = useState(
+    initialSettings?.maintenanceMessage ?? ""
+  );
   const [paystackFeeMode, setPaystackFeeMode] = useState<
     "absorb" | "pass_to_customer"
-  >("absorb");
+  >(initialSettings?.paystackFeeMode ?? "absorb");
 
   useEffect(() => {
     const syncStorefrontFeeds = () => {
