@@ -1,0 +1,614 @@
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { stepCountIs, streamText, tool } from "ai";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  DEFAULT_NETWORK_STATUSES,
+  NETWORK_STATUS_META,
+  type NetworkId,
+  type NetworkSpeedStatus,
+  type NetworkStatusMap,
+} from "@/data/bundles";
+import {
+  getAdminBundles,
+  getAdminOrdersList,
+  getStoreSettings,
+} from "@/lib/admin-store";
+import type { AdminBundle, StorefrontSettings } from "@/lib/admin-types";
+import { isRateLimited, recordFailedAttempt } from "@/lib/rate-limit";
+import { getSupabaseAdmin } from "@/lib/supabase";
+
+const RATE_LIMIT_MAX = 20;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const MAX_MESSAGES = 12;
+const MAX_MESSAGE_CHARS = 1000;
+
+const SUPPORT_WHATSAPP = "https://wa.me/233537929263";
+const SUPPORT_PHONE = "0537929263";
+const SUPPORT_EMAIL = "roseakyaao@gmail.com";
+
+interface ChatMessageInput {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface SafeOrderSummary {
+  trackingCode: string;
+  maskedPhone: string;
+  network: string;
+  packageName: string;
+  priceGhs: number;
+  statusLabel: string;
+  timestamp: string;
+  friendlyEta: string;
+}
+
+function getClientIp(request: Request): string {
+  const fwd = request.headers.get("x-forwarded-for");
+  if (fwd) {
+    const first = fwd.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+function maskPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 7) return "***";
+  return `${digits.slice(0, 3)}***${digits.slice(-4)}`;
+}
+
+function normalizeGhanaPhone(input: string): string | null {
+  const digits = input.replace(/\D/g, "");
+  if (digits.length === 10 && digits.startsWith("0")) return digits;
+  if (digits.length === 12 && digits.startsWith("233")) {
+    return `0${digits.slice(3)}`;
+  }
+  if (digits.length === 9 && /^[25]/.test(digits)) {
+    return `0${digits}`;
+  }
+  return null;
+}
+
+function toFriendlyOrderStatus(rawStatus: string): {
+  label: string;
+  eta: string;
+} {
+  switch (rawStatus) {
+    case "delivered":
+      return { label: "Delivered", eta: "Delivered to recipient SIM" };
+    case "processing":
+    case "dispatched":
+      return {
+        label: "Dispatched / Processing",
+        eta: "On the carrier network — usually arrives within 1–5 mins",
+      };
+    case "paid":
+    case "confirmed":
+      return {
+        label: "Paid",
+        eta: "Payment verified — queued for dispatch",
+      };
+    case "failed":
+    case "refunded":
+      return {
+        label: "On Hold",
+        eta: `Needs support review — please message us on WhatsApp (${SUPPORT_PHONE}) with your tracking code`,
+      };
+    default:
+      return {
+        label: "Placed (Awaiting Payment)",
+        eta: "Complete Paystack checkout to start delivery",
+      };
+  }
+}
+
+async function getLiveNetworkStatuses(): Promise<NetworkStatusMap> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("network_statuses")
+      .select("network, status");
+
+    if (!error && data && data.length > 0) {
+      const map: NetworkStatusMap = { ...DEFAULT_NETWORK_STATUSES };
+      for (const row of data) {
+        const net = row.network as NetworkId;
+        const st = row.status as NetworkSpeedStatus;
+        if (
+          (net === "MTN" || net === "Telecel" || net === "AT") &&
+          (st === "Fast" || st === "Normal" || st === "Delayed" || st === "Paused")
+        ) {
+          map[net] = st;
+        }
+      }
+      return map;
+    }
+  }
+  return { ...DEFAULT_NETWORK_STATUSES };
+}
+
+async function lookupOrdersSafe(
+  referenceOrPhone: string
+): Promise<SafeOrderSummary[]> {
+  const trimmed = referenceOrPhone.trim();
+  if (!trimmed) return [];
+
+  const upper = trimmed.toUpperCase();
+  const normalizedPhone = normalizeGhanaPhone(trimmed);
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const baseSelect =
+      "tracking_code, network, bundle_volume, price_ghs, recipient_phone, status, created_at";
+
+    if (/^RD-/i.test(upper) || (!normalizedPhone && upper.length >= 4)) {
+      const { data, error } = await supabase
+        .from("orders")
+        .select(baseSelect)
+        .eq("tracking_code", upper)
+        .limit(1);
+
+      if (!error && data && data.length > 0) {
+        return data.map((row) => {
+          const friendly = toFriendlyOrderStatus(String(row.status ?? "pending"));
+          return {
+            trackingCode: String(row.tracking_code),
+            maskedPhone: maskPhone(String(row.recipient_phone ?? "")),
+            network: String(row.network),
+            packageName: String(row.bundle_volume),
+            priceGhs: Number(row.price_ghs),
+            statusLabel: friendly.label,
+            timestamp: new Date(String(row.created_at)).toLocaleString("en-GH", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }),
+            friendlyEta: friendly.eta,
+          };
+        });
+      }
+    }
+
+    if (normalizedPhone) {
+      const { data, error } = await supabase
+        .from("orders")
+        .select(baseSelect)
+        .eq("recipient_phone", normalizedPhone)
+        .order("created_at", { ascending: false })
+        .limit(3);
+
+      if (!error && data && data.length > 0) {
+        return data.map((row) => {
+          const friendly = toFriendlyOrderStatus(String(row.status ?? "pending"));
+          return {
+            trackingCode: String(row.tracking_code),
+            maskedPhone: maskPhone(String(row.recipient_phone ?? "")),
+            network: String(row.network),
+            packageName: String(row.bundle_volume),
+            priceGhs: Number(row.price_ghs),
+            statusLabel: friendly.label,
+            timestamp: new Date(String(row.created_at)).toLocaleString("en-GH", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            }),
+            friendlyEta: friendly.eta,
+          };
+        });
+      }
+    }
+  }
+
+  // Fallback to in-memory / store list
+  const { orders } = await getAdminOrdersList();
+  const matches = orders
+    .filter((o) =>
+      normalizedPhone
+        ? normalizeGhanaPhone(o.phoneNumber) === normalizedPhone
+        : o.trackingCode.toUpperCase() === upper
+    )
+    .slice(0, 3);
+
+  return matches.map((o) => {
+    const friendly = toFriendlyOrderStatus(o.status);
+    return {
+      trackingCode: o.trackingCode,
+      maskedPhone: maskPhone(o.phoneNumber),
+      network: o.network,
+      packageName: o.bundleVolume,
+      priceGhs: o.priceGhs,
+      statusLabel: friendly.label,
+      timestamp: new Date(o.createdAt).toLocaleString("en-GH", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+      friendlyEta: friendly.eta,
+    };
+  });
+}
+
+function formatBundleList(
+  bundles: AdminBundle[],
+  networkFilter?: NetworkId | "all"
+): string {
+  const networks: NetworkId[] =
+    networkFilter && networkFilter !== "all"
+      ? [networkFilter]
+      : ["MTN", "Telecel", "AT"];
+
+  return networks
+    .map((net) => {
+      const items = bundles.filter((b) => b.network === net && b.inStock);
+      if (items.length === 0) return `${net}: Temporarily out of stock`;
+      const summary = items
+        .map((b) => `${b.volume} (GHS ${b.priceGhs.toFixed(2)}, ${b.validity})`)
+        .join(", ");
+      return `${net}: ${summary}`;
+    })
+    .join("\n");
+}
+
+function buildSystemPrompt(context: {
+  bundles: AdminBundle[];
+  statuses: NetworkStatusMap;
+  settings: StorefrontSettings;
+}): string {
+  const { bundles, statuses, settings } = context;
+
+  const statusLines = (["MTN", "Telecel", "AT"] as NetworkId[])
+    .map((net) => {
+      const st = statuses[net];
+      const meta = NETWORK_STATUS_META[st];
+      return `- ${net}: ${meta.label} (${meta.eta})`;
+    })
+    .join("\n");
+
+  const pausedNetworks = (["MTN", "Telecel", "AT"] as NetworkId[]).filter(
+    (net) => statuses[net] === "Paused"
+  );
+
+  const maintenanceLines: string[] = [];
+  if (settings.maintenanceMode) {
+    maintenanceLines.push(
+      `STOREFRONT MAINTENANCE ACTIVE: ${settings.maintenanceMessage}`
+    );
+  }
+  if (settings.dispatchLocked) {
+    maintenanceLines.push(
+      `DISPATCH NOTICE: ${settings.dispatchLockReason || "Dispatch temporarily paused"}`
+    );
+  }
+  if (pausedNetworks.length > 0) {
+    maintenanceLines.push(
+      `PAUSED NETWORKS: ${pausedNetworks.join(", ")} (temporarily unavailable)`
+    );
+  }
+
+  return `You are "Ask Rose", the friendly, concise AI support assistant for Rose Data (Ghana data bundle storefront).
+
+LIVE STORE CONTEXT (authoritative — never invent prices):
+${formatBundleList(bundles)}
+
+LIVE NETWORK DELIVERY SPEEDS:
+${statusLines}
+${maintenanceLines.length > 0 ? `\nACTIVE NOTICES:\n${maintenanceLines.join("\n")}` : "\nACTIVE NOTICES: All systems operational."}
+
+HOW ROSE DATA WORKS:
+1. Buying Data: Choose MTN, Telecel, or AT -> tap any bundle card -> enter the 10-digit Ghana recipient phone number (MTN: 024/025/054/055/059/053; Telecel: 020/050; AT: 026/027/056/057) -> optionally apply a promo code -> tap Pay to complete via Paystack (MoMo, Card, or Bank).
+2. Order Tracking: Customers can track on the page (#tracker) or give you their tracking code (e.g., RD-1234) or 10-digit phone number so you can call trackOrder.
+3. Wallet / Agent Signup / PIN Reset: Rose Data retail checkout uses Paystack directly (no wallet deposit needed for normal purchases). For reseller/agent inquiries, wallet top-ups, or account/PIN help, escalate to human support on WhatsApp.
+4. Human Support: WhatsApp ${SUPPORT_WHATSAPP} | Phone ${SUPPORT_PHONE} | Email ${SUPPORT_EMAIL} (Daily, 07:00 – 23:00 GMT).
+
+STRICT GUARDRAILS & PRIVACY:
+- NEVER reveal internal supplier names, wholesale costs, profit margins, admin URLs/routes, API keys/secrets, or internal wallet-balance errors.
+- NEVER claim to issue refunds, edit prices, credit wallets, or manually dispatch orders — you are strictly read-only support. Escalate refund or failed-order cases to WhatsApp support (${SUPPORT_WHATSAPP}).
+- Keep replies warm, concise, and mobile-readable: 1 to 4 short lines or bullet points.
+- Always use tools (trackOrder, getLivePrices, getDeliveryStatus) when the user asks about a specific order, prices, or delivery speed.`;
+}
+
+async function buildLocalFallbackReply(
+  userMessage: string,
+  context: {
+    bundles: AdminBundle[];
+    statuses: NetworkStatusMap;
+    settings: StorefrontSettings;
+  }
+): Promise<string> {
+  const q = userMessage.toLowerCase();
+
+  // 1. Order tracking detection (RD-XXXX or 9-12 digit Ghana phone)
+  const rdMatch = userMessage.match(/\bRD-[A-Z0-9]{3,10}\b/i);
+  const phoneMatch = userMessage.match(/(?:\+?233|0)[25]\d{8}/);
+  if (rdMatch || phoneMatch || q.includes("track") || q.includes("order")) {
+    const query = rdMatch?.[0] ?? phoneMatch?.[0];
+    if (query) {
+      const results = await lookupOrdersSafe(query);
+      if (results.length > 0) {
+        const lines = results.map(
+          (r) =>
+            `• ${r.trackingCode} (${r.network} ${r.packageName} for ${r.maskedPhone}): ${r.statusLabel} — ${r.friendlyEta}`
+        );
+        return `Here is what I found:\n${lines.join("\n")}`;
+      }
+      return `I couldn't find an order matching "${query}". Double-check your RD-XXXX code or 10-digit phone number, or chat with us on WhatsApp: ${SUPPORT_WHATSAPP}`;
+    }
+    return "Please share your tracking code (e.g. RD-1234) or the 10-digit recipient phone number, and I'll check your order status right away.";
+  }
+
+  // 2. Delivery speed / maintenance status
+  if (
+    q.includes("speed") ||
+    q.includes("delivery") ||
+    q.includes("how long") ||
+    q.includes("fast") ||
+    q.includes("status") ||
+    q.includes("outage") ||
+    q.includes("delay")
+  ) {
+    const lines = (["MTN", "Telecel", "AT"] as NetworkId[]).map((net) => {
+      const meta = NETWORK_STATUS_META[context.statuses[net]];
+      return `• ${net}: ${meta.label} (${meta.eta})`;
+    });
+    const notice = context.settings.maintenanceMode
+      ? `\nNote: ${context.settings.maintenanceMessage}`
+      : "";
+    return `Live network delivery speeds:\n${lines.join("\n")}${notice}`;
+  }
+
+  // 3. Prices
+  if (
+    q.includes("price") ||
+    q.includes("cost") ||
+    q.includes("how much") ||
+    q.includes("mtn") ||
+    q.includes("telecel") ||
+    q.includes("at") ||
+    q.includes("bundle")
+  ) {
+    const net: NetworkId | "all" = q.includes("mtn")
+      ? "MTN"
+      : q.includes("telecel")
+        ? "Telecel"
+        : /\bat\b|airtel|tigo/.test(q)
+          ? "AT"
+          : "all";
+    return `Current Rose Data prices (90-day validity):\n${formatBundleList(context.bundles, net)}`;
+  }
+
+  // 4. Wallet / Agent / PIN
+  if (
+    q.includes("wallet") ||
+    q.includes("deposit") ||
+    q.includes("pin") ||
+    q.includes("agent") ||
+    q.includes("reseller")
+  ) {
+    return `Retail orders on Rose Data pay directly via Paystack (MoMo, Card, or Bank) — no wallet deposit needed.\nFor agent/reseller setup or account PIN help, message our team on WhatsApp: ${SUPPORT_WHATSAPP} (${SUPPORT_PHONE}).`;
+  }
+
+  // 5. Support / Contact / Refund
+  if (
+    q.includes("support") ||
+    q.includes("whatsapp") ||
+    q.includes("contact") ||
+    q.includes("help") ||
+    q.includes("human") ||
+    q.includes("refund")
+  ) {
+    return `You can reach Rose Data support daily (07:00 – 23:00 GMT):\n• WhatsApp: ${SUPPORT_WHATSAPP}\n• Call: ${SUPPORT_PHONE}\n• Email: ${SUPPORT_EMAIL}`;
+  }
+
+  // Default warm greeting + capabilities
+  return `Hi! I'm Ask Rose. I can help you:\n• Track an order (send your RD-XXXX code or phone number)\n• Check live MTN, Telecel & AT bundle prices\n• Check delivery speeds or reach WhatsApp support (${SUPPORT_PHONE})`;
+}
+
+export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rateKey = `chat:${ip}`;
+  if (await isRateLimited(rateKey, RATE_LIMIT_MAX)) {
+    return NextResponse.json(
+      {
+        error:
+          "Too many messages right now. Please wait a minute before trying again.",
+      },
+      { status: 429 }
+    );
+  }
+  await recordFailedAttempt(rateKey, RATE_LIMIT_WINDOW_MS);
+
+  let body: {
+    messages?: Array<{ role?: string; content?: unknown }>;
+    prompt?: unknown;
+  };
+  try {
+    body = (await request.json()) as {
+      messages?: Array<{ role?: string; content?: unknown }>;
+      prompt?: unknown;
+    };
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const sanitizedMessages: ChatMessageInput[] = [];
+  if (Array.isArray(body.messages)) {
+    for (const msg of body.messages.slice(-MAX_MESSAGES)) {
+      if (
+        (msg.role === "user" || msg.role === "assistant") &&
+        typeof msg.content === "string"
+      ) {
+        const clean = msg.content.trim().slice(0, MAX_MESSAGE_CHARS);
+        if (clean) {
+          sanitizedMessages.push({ role: msg.role, content: clean });
+        }
+      }
+    }
+  } else if (typeof body.prompt === "string" && body.prompt.trim()) {
+    sanitizedMessages.push({
+      role: "user",
+      content: body.prompt.trim().slice(0, MAX_MESSAGE_CHARS),
+    });
+  }
+
+  if (sanitizedMessages.length === 0) {
+    return NextResponse.json(
+      { error: "Please enter a message." },
+      { status: 400 }
+    );
+  }
+
+  const lastUserMessage =
+    [...sanitizedMessages].reverse().find((m) => m.role === "user")?.content ??
+    sanitizedMessages[sanitizedMessages.length - 1].content;
+
+  const [bundles, statuses, settings] = await Promise.all([
+    getAdminBundles(),
+    getLiveNetworkStatuses(),
+    getStoreSettings(),
+  ]);
+
+  const liveContext = { bundles, statuses, settings };
+  const apiKey =
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim() ||
+    process.env.GEMINI_API_KEY?.trim();
+
+  const encoder = new TextEncoder();
+
+  if (!apiKey) {
+    const fallbackText = await buildLocalFallbackReply(
+      lastUserMessage,
+      liveContext
+    );
+    return new Response(fallbackText, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  const google = createGoogleGenerativeAI({ apiKey });
+  const modelName =
+    process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash-lite";
+
+  const tools = {
+    trackOrder: tool({
+      description:
+        "Look up real-time order status by RD-XXXX tracking code or 10-digit Ghana recipient phone number.",
+      inputSchema: z.object({
+        referenceOrPhone: z
+          .string()
+          .min(3)
+          .max(40)
+          .describe("Tracking code like RD-1234 or 10-digit phone number"),
+      }),
+      execute: async ({ referenceOrPhone }) => {
+        const orders = await lookupOrdersSafe(referenceOrPhone);
+        if (orders.length === 0) {
+          return {
+            found: false,
+            message:
+              "No matching order found. Ask customer to verify their RD code or 10-digit phone number.",
+          };
+        }
+        return { found: true, orders };
+      },
+    }),
+
+    getLivePrices: tool({
+      description:
+        "Get authoritative live retail prices, validity, and availability for MTN, Telecel, or AT data bundles.",
+      inputSchema: z.object({
+        network: z
+          .enum(["MTN", "Telecel", "AT", "all"])
+          .optional()
+          .describe("Network to check, or 'all'"),
+      }),
+      execute: async ({ network = "all" }) => {
+        const networks: NetworkId[] =
+          network === "all" ? ["MTN", "Telecel", "AT"] : [network];
+        return networks.map((net) => ({
+          network: net,
+          status: statuses[net],
+          underMaintenance:
+            settings.maintenanceMode || statuses[net] === "Paused",
+          bundles: bundles
+            .filter((b) => b.network === net && b.inStock)
+            .map((b) => ({
+              volume: b.volume,
+              priceGhs: b.priceGhs,
+              validity: b.validity,
+            })),
+        }));
+      },
+    }),
+
+    getDeliveryStatus: tool({
+      description:
+        "Check live estimated delivery speeds and any active maintenance or dispatch notices.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        return {
+          maintenanceMode: settings.maintenanceMode,
+          maintenanceMessage: settings.maintenanceMode
+            ? settings.maintenanceMessage
+            : null,
+          dispatchLocked: settings.dispatchLocked,
+          dispatchLockReason: settings.dispatchLocked
+            ? settings.dispatchLockReason
+            : null,
+          networks: (["MTN", "Telecel", "AT"] as NetworkId[]).map((net) => ({
+            network: net,
+            status: statuses[net],
+            eta: NETWORK_STATUS_META[statuses[net]].eta,
+          })),
+        };
+      },
+    }),
+  };
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let emitted = false;
+      try {
+        const result = streamText({
+          model: google(modelName),
+          system: buildSystemPrompt(liveContext),
+          messages: sanitizedMessages,
+          tools,
+          stopWhen: stepCountIs(4),
+        });
+
+        for await (const textPart of result.textStream) {
+          if (textPart) {
+            emitted = true;
+            controller.enqueue(encoder.encode(textPart));
+          }
+        }
+
+        if (!emitted) {
+          const fallback = await buildLocalFallbackReply(
+            lastUserMessage,
+            liveContext
+          );
+          controller.enqueue(encoder.encode(fallback));
+        }
+      } catch {
+        if (!emitted) {
+          const fallback = await buildLocalFallbackReply(
+            lastUserMessage,
+            liveContext
+          );
+          controller.enqueue(encoder.encode(fallback));
+        }
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
