@@ -283,6 +283,11 @@ function buildSystemPrompt(context: {
     );
   }
 
+  const feePolicy =
+    settings.paystackFeeMode === "pass_to_customer"
+      ? "A 1.95% Paystack processing fee is added at checkout."
+      : "No extra checkout fee — Rose Data absorbs the Paystack fee, so customers pay the exact listed bundle price.";
+
   return `You are "Ask Rose", the friendly, concise AI support assistant for Rose Data (Ghana data bundle storefront).
 
 LIVE STORE CONTEXT (authoritative — never invent prices):
@@ -292,15 +297,21 @@ LIVE NETWORK DELIVERY SPEEDS:
 ${statusLines}
 ${maintenanceLines.length > 0 ? `\nACTIVE NOTICES:\n${maintenanceLines.join("\n")}` : "\nACTIVE NOTICES: All systems operational."}
 
-HOW ROSE DATA WORKS:
-1. Buying Data: Choose MTN, Telecel, or AT -> tap any bundle card -> enter the 10-digit Ghana recipient phone number (MTN: 024/025/054/055/059/053; Telecel: 020/050; AT: 026/027/056/057) -> optionally apply a promo code -> tap Pay to complete via Paystack (MoMo, Card, or Bank).
-2. Order Tracking: Customers can track on the page (#tracker) or give you their tracking code (e.g., RD-1234) or 10-digit phone number so you can call trackOrder.
-3. Wallet / Agent Signup / PIN Reset: Rose Data retail checkout uses Paystack directly (no wallet deposit needed for normal purchases). For reseller/agent inquiries, wallet top-ups, or account/PIN help, escalate to human support on WhatsApp.
-4. Human Support: WhatsApp ${SUPPORT_WHATSAPP} | Phone ${SUPPORT_PHONE} | Email ${SUPPORT_EMAIL} (Daily, 07:00 – 23:00 GMT).
+IMPORTANT SYSTEM KNOWLEDGE & POLICIES:
+1. Bundle Validity: All MTN, Telecel, and AT bundles on Rose Data have 90-day validity (not non-expiry).
+2. Accepted Number Prefixes (10 digits required):
+   - MTN: 024, 025, 054, 055, 059, 053
+   - Telecel: 020, 050
+   - AT: 026, 027, 056, 057
+3. Checkout & Payments: Tap any bundle card -> enter the 10-digit recipient number -> optionally enter a promo code and tap Apply -> tap Pay to complete securely on Paystack (supports MTN MoMo, Telecel Cash, AT Money, Visa/Mastercard, and Bank). ${feePolicy} Abandoned/incomplete checkouts do NOT place an order or deduct funds.
+4. Order Status Flow & Tracking: Orders move through Placed -> Paid (Paystack verified) -> Dispatched / Processing (sent to network) -> Delivered (credited to SIM), or On Hold if delayed/needs review. Customers can track on the page (#tracker) or share their RD-XXXX code or 10-digit phone number with you so you can call trackOrder.
+5. Wrong Number / Refund / Failed Orders: Orders credited to a valid number provided at checkout cannot be reversed once dispatched. If a verified payment fails to deliver or is On Hold, direct the customer to WhatsApp support with their RD-XXXX tracking code for a prompt retry or refund.
+6. Wallet / Agent / PIN Reset: Retail storefront orders pay directly via Paystack (no wallet deposit required). For reseller/agent inquiries or account/PIN help, direct them to WhatsApp support.
+7. Human Support (Daily, 07:00 – 23:00 GMT): WhatsApp ${SUPPORT_WHATSAPP} | Phone ${SUPPORT_PHONE} | Email ${SUPPORT_EMAIL}.
 
 STRICT GUARDRAILS & PRIVACY:
 - NEVER reveal internal supplier names, wholesale costs, profit margins, admin URLs/routes, API keys/secrets, or internal wallet-balance errors.
-- NEVER claim to issue refunds, edit prices, credit wallets, or manually dispatch orders — you are strictly read-only support. Escalate refund or failed-order cases to WhatsApp support (${SUPPORT_WHATSAPP}).
+- NEVER claim to issue refunds, edit prices, credit wallets, or manually dispatch orders — you are strictly read-only support. Escalate refund or On Hold cases to WhatsApp support (${SUPPORT_WHATSAPP}).
 - Keep replies warm, concise, and mobile-readable: 1 to 4 short lines or bullet points.
 - Always use tools (trackOrder, getLivePrices, getDeliveryStatus) when the user asks about a specific order, prices, or delivery speed.`;
 }
@@ -374,7 +385,52 @@ async function buildLocalFallbackReply(
     return `Current Rose Data prices (90-day validity):\n${formatBundleList(context.bundles, net)}`;
   }
 
-  // 4. Wallet / Agent / PIN
+  // 4. Promo codes
+  if (q.includes("promo") || q.includes("discount") || q.includes("coupon")) {
+    return "To use a promo code: tap any bundle card, enter the recipient phone number, type your promo code in the Promo box, and tap Apply before paying via Paystack.";
+  }
+
+  // 5. Payment methods & fees
+  if (
+    q.includes("paystack") ||
+    q.includes("momo") ||
+    q.includes("mobile money") ||
+    q.includes("card") ||
+    q.includes("fee") ||
+    q.includes("charge") ||
+    q.includes("how to buy") ||
+    q.includes("how do i buy")
+  ) {
+    const feeNote =
+      context.settings.paystackFeeMode === "pass_to_customer"
+        ? "A 1.95% Paystack fee is added at checkout."
+        : "There is no extra checkout fee — you pay the exact listed bundle price.";
+    return `To buy data: tap a bundle card, enter the 10-digit recipient number, and pay securely via Paystack (MTN MoMo, Telecel Cash, AT Money, or Card).\n${feeNote}`;
+  }
+
+  // 6. Validity / expiry
+  if (q.includes("valid") || q.includes("expir") || q.includes("90")) {
+    return "All MTN, Telecel, and AT data bundles on Rose Data come with 90-day validity.";
+  }
+
+  // 7. Number prefixes
+  if (q.includes("prefix") || q.includes("network") || q.includes("number")) {
+    return "Accepted 10-digit prefixes:\n• MTN: 024, 025, 054, 055, 059, 053\n• Telecel: 020, 050\n• AT: 026, 027, 056, 057";
+  }
+
+  // 8. Wrong number / refund / failed / deducted
+  if (
+    q.includes("wrong") ||
+    q.includes("mistake") ||
+    q.includes("fail") ||
+    q.includes("deduct") ||
+    q.includes("hold") ||
+    q.includes("refund")
+  ) {
+    return `Orders sent to a valid number provided at checkout cannot be reversed once dispatched.\nIf your payment was deducted and the order is On Hold or failed, message WhatsApp support (${SUPPORT_WHATSAPP}) with your RD-XXXX tracking code for a retry or refund.`;
+  }
+
+  // 9. Wallet / Agent / PIN
   if (
     q.includes("wallet") ||
     q.includes("deposit") ||
@@ -385,14 +441,13 @@ async function buildLocalFallbackReply(
     return `Retail orders on Rose Data pay directly via Paystack (MoMo, Card, or Bank) — no wallet deposit needed.\nFor agent/reseller setup or account PIN help, message our team on WhatsApp: ${SUPPORT_WHATSAPP} (${SUPPORT_PHONE}).`;
   }
 
-  // 5. Support / Contact / Refund
+  // 10. Support / Contact
   if (
     q.includes("support") ||
     q.includes("whatsapp") ||
     q.includes("contact") ||
     q.includes("help") ||
-    q.includes("human") ||
-    q.includes("refund")
+    q.includes("human")
   ) {
     return `You can reach Rose Data support daily (07:00 – 23:00 GMT):\n• WhatsApp: ${SUPPORT_WHATSAPP}\n• Call: ${SUPPORT_PHONE}\n• Email: ${SUPPORT_EMAIL}`;
   }
