@@ -8,8 +8,8 @@ export function GET() {
       description: "Fast, pretty data bundles for MTN, Telecel & AT.",
       start_url: "/",
       display: "standalone",
-      background_color: "#FFFFFF",
-      theme_color: "#D64572",
+      background_color: "#ffffff",
+      theme_color: "#ffffff",
       orientation: "portrait",
       icons: [
         {
