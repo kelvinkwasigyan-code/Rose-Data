@@ -115,11 +115,19 @@ export async function GET(request: Request) {
 
         if (existing.status === "placed" || existing.status === "pending") {
           const verifiedRef = json.data.reference ?? reference;
-          await updateAdminOrderRecord(trackingCode, {
-            status: "paid",
-            paymentReference: verifiedRef,
-            estimatedDelivery: "Payment confirmed via Paystack",
-          });
+          const { data: claimedRows, error: claimErr } = await supabase
+            .from("orders")
+            .update({ status: "paid" })
+            .eq("tracking_code", trackingCode)
+            .in("status", ["placed", "pending"])
+            .select("tracking_code");
+
+          if (claimErr || (Array.isArray(claimedRows) && claimedRows.length > 0)) {
+            await updateAdminOrderRecord(trackingCode, {
+              status: "paid",
+              paymentReference: verifiedRef,
+              estimatedDelivery: "Payment confirmed via Paystack",
+            });
 
           const paidLines = [
             `Code: ${trackingCode}`,
@@ -167,6 +175,10 @@ export async function GET(request: Request) {
           if (dispatch.dispatched) {
             finalStatus = "dispatched";
             finalDelivery = "Dispatched via Bundle Server";
+          } else {
+            finalStatus = "confirmed";
+            finalDelivery = "Payment confirmed via Paystack";
+          }
           } else {
             finalStatus = "confirmed";
             finalDelivery = "Payment confirmed via Paystack";

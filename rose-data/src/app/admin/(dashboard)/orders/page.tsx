@@ -536,6 +536,11 @@ export default function AdminOrdersPage() {
                       >
                         {order.status}
                       </span>
+                      {order.adminNote && (
+                        <p className="mt-1 max-w-[220px] text-[11px] font-medium text-[#B91C1C]">
+                          {order.adminNote}
+                        </p>
+                      )}
                     </td>
 
                     <td className="px-4 py-3 text-right">
@@ -605,6 +610,11 @@ export default function AdminOrdersPage() {
                   GHS {order.priceGhs.toFixed(2)}
                 </span>{" "}
                 • {order.paymentMethod}
+                {order.adminNote && (
+                  <p className="mt-1 text-[11px] font-medium text-[#B91C1C]">
+                    {order.adminNote}
+                  </p>
+                )}
               </div>
               <button
                 type="button"

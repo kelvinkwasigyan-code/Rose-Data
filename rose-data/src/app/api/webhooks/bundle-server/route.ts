@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { recordWebhookLog } from "@/lib/admin-store";
+import {
+  getAdminOrdersList,
+  recordWebhookLog,
+  updateAdminOrderRecord,
+} from "@/lib/admin-store";
 import { sendResendAlert } from "@/lib/resend";
-import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendTelegramAlert } from "@/lib/telegram";
 import { sendWebPushToRole } from "@/lib/web-push";
 
@@ -50,15 +53,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
 
-  const trackingCode = payload.data?.external_reference;
+  const trackingCode = payload.data?.external_reference?.trim().toUpperCase();
   const providerRef = payload.data?.reference;
-  const event = payload.event ?? "";
-  const rawStatus = payload.data?.status ?? "";
-  const supabase = getSupabaseAdmin();
+  const event = (payload.event ?? "").toLowerCase();
+  const rawStatus = (payload.data?.status ?? "").toLowerCase();
 
-  if (supabase && trackingCode) {
-    let nextStatus: "processing" | "delivered" | "failed" | null = null;
+  if (trackingCode) {
+    let nextStatus: "processing" | "delivered" | "failed" | "refunded" | null =
+      null;
     let deliveryText = "";
+
+    const { orders } = await getAdminOrdersList();
+    const orderInfo = orders.find((o) => o.trackingCode === trackingCode);
+    const recipientInfo = orderInfo
+      ? `${orderInfo.phoneNumber} (${orderInfo.network} ${orderInfo.bundleVolume})`
+      : "Unknown recipient";
 
     if (event === "order.delivered" || rawStatus === "delivered") {
       nextStatus = "delivered";
@@ -71,11 +80,42 @@ export async function POST(request: Request) {
           tag: `order-${trackingCode}`,
         }),
       ]);
+    } else if (event === "order.refunded" || rawStatus === "refunded") {
+      nextStatus = "refunded";
+      const reason =
+        payload.data?.failure_reason?.trim() ||
+        "Order failed on Bundle Server and was refunded to your Stock Wallet";
+      deliveryText = reason;
+      const refundLines = [
+        `Code: ${trackingCode}`,
+        `Recipient: ${recipientInfo}`,
+        `Provider Ref: ${providerRef ?? "N/A"}`,
+        `Reason: ${reason}`,
+        `Stock Wallet: Refunded`,
+      ];
+      await Promise.allSettled([
+        sendTelegramAlert("failed", "Order Refunded to Stock Wallet", refundLines),
+        sendResendAlert("failed", "Order Refunded to Stock Wallet", refundLines),
+        sendWebPushToRole("admin", {
+          title: `Order ${trackingCode} Refunded`,
+          body: `${recipientInfo} — ${reason}`,
+          url: "/orders",
+          tag: `order-${trackingCode}`,
+          icon: "/rose-admin-logo.jpg",
+        }),
+        sendWebPushToRole("customer", {
+          title: `Order ${trackingCode} On Hold`,
+          body: "Your delivery is under review by support.",
+          url: "/#tracker",
+          tag: `order-${trackingCode}`,
+        }),
+      ]);
     } else if (event === "order.failed" || rawStatus === "failed") {
       nextStatus = "failed";
-      deliveryText = payload.data?.failure_reason ?? "Delivery failed";
+      deliveryText = payload.data?.failure_reason?.trim() || "Delivery failed";
       const failLines = [
         `Code: ${trackingCode}`,
+        `Recipient: ${recipientInfo}`,
         `Provider Ref: ${providerRef ?? "N/A"}`,
         `Reason: ${deliveryText}`,
       ];
@@ -84,7 +124,7 @@ export async function POST(request: Request) {
         sendResendAlert("failed", "Bundle Server Delivery Failed", failLines),
         sendWebPushToRole("admin", {
           title: `Order ${trackingCode} Failed`,
-          body: deliveryText,
+          body: `${recipientInfo} — ${deliveryText}`,
           url: "/orders",
           tag: `order-${trackingCode}`,
           icon: "/rose-admin-logo.jpg",
@@ -102,24 +142,25 @@ export async function POST(request: Request) {
     }
 
     if (nextStatus) {
-      void recordWebhookLog({
-        source: "bundle-server",
-        event: event || `order.${nextStatus}`,
-        reference: providerRef ?? trackingCode,
-        trackingCode,
-        status: nextStatus,
-        outcome: deliveryText,
-        payloadSummary: `Tracking ${trackingCode} -> ${nextStatus}`,
-      });
-      await supabase
-        .from("orders")
-        .update({
+      await Promise.allSettled([
+        recordWebhookLog({
+          source: "bundle-server",
+          event: event || `order.${nextStatus}`,
+          reference: providerRef ?? trackingCode,
+          trackingCode,
           status: nextStatus,
-          ...(providerRef ? { provider_reference: providerRef } : {}),
-          estimated_delivery: deliveryText,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("tracking_code", trackingCode);
+          outcome: deliveryText,
+          payloadSummary: `${recipientInfo} -> ${nextStatus}`,
+        }),
+        updateAdminOrderRecord(trackingCode, {
+          status: nextStatus,
+          providerReference: providerRef,
+          estimatedDelivery: deliveryText,
+          ...(nextStatus === "failed" || nextStatus === "refunded"
+            ? { adminNote: deliveryText }
+            : {}),
+        }),
+      ]);
     }
   }
 
