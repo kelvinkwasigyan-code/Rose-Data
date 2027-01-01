@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NetworkId } from "@/data/bundles";
-import { recordWebhookLog } from "@/lib/admin-store";
+import {
+  recordWebhookLog,
+  saveStorefrontOrderSafe,
+  updateAdminOrderRecord,
+} from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { getPaystackSecretKey } from "@/lib/paystack";
 import { sendResendAlert } from "@/lib/resend";
@@ -62,12 +66,16 @@ export async function POST(request: Request) {
     const supabase = getSupabaseAdmin();
 
     let alreadyProcessed = false;
-    if (supabase && trackingCode) {
-      const { data: existing } = await supabase
-        .from("orders")
-        .select("status")
-        .eq("tracking_code", trackingCode)
-        .maybeSingle();
+    if (trackingCode) {
+      let existing: { status?: string } | null = null;
+      if (supabase) {
+        const res = await supabase
+          .from("orders")
+          .select("status")
+          .eq("tracking_code", trackingCode)
+          .maybeSingle();
+        existing = res.data;
+      }
 
       if (
         existing &&
@@ -75,16 +83,35 @@ export async function POST(request: Request) {
         existing.status !== "pending"
       ) {
         alreadyProcessed = true;
-      } else {
-        await supabase
-          .from("orders")
-          .update({
-            status: "paid",
-            payment_reference: reference ?? null,
-            estimated_delivery: "Payment verified — dispatching via Bundle Server",
-            updated_at: new Date().toISOString(),
-          })
-          .eq("tracking_code", trackingCode);
+      } else if (existing) {
+        await updateAdminOrderRecord(trackingCode, { status: "paid" });
+        if (supabase) {
+          await supabase
+            .from("orders")
+            .update({
+              status: "paid",
+              payment_reference: reference ?? null,
+              estimated_delivery: "Payment verified — dispatching via Bundle Server",
+              updated_at: new Date().toISOString(),
+            })
+            .eq("tracking_code", trackingCode);
+        }
+      } else if (payload.data?.metadata?.recipient_phone && payload.data?.metadata?.bundle_id) {
+        const bundleId = payload.data.metadata.bundle_id;
+        const volMatch = bundleId.match(/(\d+(?:\.\d+)?\s*(?:GB|MB))/i);
+        await saveStorefrontOrderSafe({
+          trackingCode,
+          network: payload.data.metadata.network ?? "MTN",
+          bundleId,
+          bundleVolume: volMatch ? volMatch[1].toUpperCase() : "Data",
+          priceGhs: 1,
+          recipientPhone: payload.data.metadata.recipient_phone,
+          recipientName: payload.data.metadata.recipient_name,
+          paymentMethod: "Paystack",
+          paymentReference: reference ?? trackingCode,
+          status: "paid",
+          estimatedDelivery: "Payment verified — dispatching via Bundle Server",
+        });
       }
     }
 

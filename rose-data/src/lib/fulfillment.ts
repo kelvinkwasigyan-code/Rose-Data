@@ -1,4 +1,5 @@
 import type { NetworkId } from "@/data/bundles";
+import { updateAdminOrderRecord } from "./admin-store";
 import {
   dispatchBundleServerOrder,
   getStockWalletBalance,
@@ -26,6 +27,10 @@ export async function dispatchBundleOrder(
   // Never charge the live Bundle Server Stock Wallet during Paystack Test Mode
   if (isPaystackTestMode()) {
     const testRef = `TEST-${payload.trackingCode}`;
+    await updateAdminOrderRecord(payload.trackingCode, {
+      status: "delivered",
+      providerReference: testRef,
+    });
     if (supabase) {
       await supabase
         .from("orders")
@@ -41,6 +46,9 @@ export async function dispatchBundleOrder(
   }
 
   if (!isBundleServerConfigured()) {
+    await updateAdminOrderRecord(payload.trackingCode, {
+      status: "processing",
+    });
     if (supabase) {
       await supabase
         .from("orders")
@@ -60,6 +68,13 @@ export async function dispatchBundleOrder(
     recipientPhone: payload.recipientPhone,
     reference: payload.trackingCode,
     customerName: payload.customerName,
+  });
+
+  await updateAdminOrderRecord(payload.trackingCode, {
+    status: result.accepted ? "processing" : "failed",
+    ...(result.providerReference
+      ? { providerReference: result.providerReference }
+      : {}),
   });
 
   if (supabase) {

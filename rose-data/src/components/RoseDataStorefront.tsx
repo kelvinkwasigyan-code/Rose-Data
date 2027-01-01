@@ -136,7 +136,7 @@ export function RoseDataStorefront({
         })
         .catch(() => {});
 
-      fetch("/api/orders")
+      fetch("/api/orders", { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((data: { orders?: OrderRecord[] } | null) => {
           if (data?.orders && data.orders.length > 0) {

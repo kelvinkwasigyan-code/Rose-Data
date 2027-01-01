@@ -119,13 +119,20 @@ export async function GET(request: Request) {
     }
 
     if (record) {
-      return NextResponse.json({ order: record });
+      return NextResponse.json(
+        { order: record },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
     }
 
-    return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Order not found." },
+      { status: 404, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   }
 
   if (supabase) {
+    let rows: Record<string, unknown>[] | null = null;
     const { data, error } = await supabase
       .from("orders")
       .select(
@@ -142,8 +149,31 @@ export async function GET(request: Request) {
       .order("created_at", { ascending: false })
       .limit(25);
 
-    if (!error && data && data.length > 0) {
-      const orders: OrderRecord[] = data.map((row) => ({
+    if (!error && data) {
+      rows = data as Record<string, unknown>[];
+    } else if (error) {
+      const { data: baseData, error: baseError } = await supabase
+        .from("orders")
+        .select(
+          "tracking_code, network, bundle_volume, price_ghs, recipient_phone, payment_method, status, created_at"
+        )
+        .in("status", [
+          "paid",
+          "confirmed",
+          "processing",
+          "dispatched",
+          "delivered",
+          "failed",
+        ])
+        .order("created_at", { ascending: false })
+        .limit(25);
+      if (!baseError && baseData) {
+        rows = baseData as Record<string, unknown>[];
+      }
+    }
+
+    if (rows && rows.length > 0) {
+      const orders: OrderRecord[] = rows.map((row) => ({
         trackingCode: row.tracking_code as string,
         network: row.network as OrderRecord["network"],
         bundleVolume: row.bundle_volume as string,
@@ -152,13 +182,17 @@ export async function GET(request: Request) {
         paymentMethod: row.payment_method as OrderRecord["paymentMethod"],
         status: toOrderStep(String(row.status ?? "pending")),
         createdAt: new Date(row.created_at as string).toLocaleString(),
-        estimatedDelivery: row.estimated_delivery as string,
+        estimatedDelivery:
+          (row.estimated_delivery as string) ?? "Order recorded",
         ...(row.recipient_name
           ? { recipientName: row.recipient_name as string }
           : {}),
         ...(row.gift_note ? { giftNote: row.gift_note as string } : {}),
       }));
-      return NextResponse.json({ orders });
+      return NextResponse.json(
+        { orders },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
     }
   }
 
@@ -177,22 +211,25 @@ export async function GET(request: Request) {
       o.status === "failed"
   );
 
-  return NextResponse.json({
-    orders: realOrders.slice(0, 25).map((o) => ({
-      trackingCode: o.trackingCode,
-      network: o.network,
-      bundleVolume: o.bundleVolume,
-      priceGhs: o.priceGhs,
-      phoneNumber: o.phoneNumber,
-      paymentMethod: o.paymentMethod,
-      status: toOrderStep(o.status),
-      createdAt: new Date(o.createdAt).toLocaleString(),
-      estimatedDelivery:
-        o.status === "delivered"
-          ? "Delivered"
-          : o.status === "failed" || o.status === "refunded"
-            ? "On Hold — Awaiting verification"
-            : "Processing on carrier network",
-    })),
-  });
+  return NextResponse.json(
+    {
+      orders: realOrders.slice(0, 25).map((o) => ({
+        trackingCode: o.trackingCode,
+        network: o.network,
+        bundleVolume: o.bundleVolume,
+        priceGhs: o.priceGhs,
+        phoneNumber: o.phoneNumber,
+        paymentMethod: o.paymentMethod,
+        status: toOrderStep(o.status),
+        createdAt: new Date(o.createdAt).toLocaleString(),
+        estimatedDelivery:
+          o.status === "delivered"
+            ? "Delivered"
+            : o.status === "failed" || o.status === "refunded"
+              ? "On Hold — Awaiting verification"
+              : "Processing on carrier network",
+      })),
+    },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 }

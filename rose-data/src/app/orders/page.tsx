@@ -39,7 +39,7 @@ export default function OrdersPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/orders")
+    fetch("/api/orders", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { orders?: OrderRecord[] } | null) => {
         if (active && Array.isArray(data?.orders)) {
