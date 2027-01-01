@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { connection } from "next/server";
-import { Suspense } from "react";
 import { RoseDataStorefront } from "@/components/RoseDataStorefront";
 import {
   DEFAULT_NETWORK_STATUSES,
@@ -12,6 +10,8 @@ import {
 } from "@/data/bundles";
 import { getAdminBundles, getStoreSettings } from "@/lib/admin-store";
 import { getSupabaseAdmin } from "@/lib/supabase";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
@@ -42,8 +42,7 @@ async function getInitialNetworkStatuses(): Promise<NetworkStatusMap> {
   return { ...DEFAULT_NETWORK_STATUSES };
 }
 
-async function StorefrontLoader() {
-  await connection();
+export default async function Home() {
   const [adminBundles, networkStatuses, settings] = await Promise.all([
     getAdminBundles(),
     getInitialNetworkStatuses(),
@@ -63,26 +62,18 @@ async function StorefrontLoader() {
     }));
 
   return (
-    <RoseDataStorefront
-      initialBundles={initialBundles}
-      initialNetworkStatuses={networkStatuses}
-      initialSettings={{
-        marqueeText: settings.marqueeText,
-        marqueeEnabled: settings.marqueeEnabled,
-        maintenanceMode: settings.maintenanceMode,
-        maintenanceMessage: settings.maintenanceMessage,
-        paystackFeeMode: settings.paystackFeeMode,
-      }}
-    />
-  );
-}
-
-export default function Home() {
-  return (
     <>
-      <Suspense fallback={<div className="min-h-svh bg-[var(--bg-blush)]" />}>
-        <StorefrontLoader />
-      </Suspense>
+      <RoseDataStorefront
+        initialBundles={initialBundles}
+        initialNetworkStatuses={networkStatuses}
+        initialSettings={{
+          marqueeText: settings.marqueeText,
+          marqueeEnabled: settings.marqueeEnabled,
+          maintenanceMode: settings.maintenanceMode,
+          maintenanceMessage: settings.maintenanceMessage,
+          paystackFeeMode: settings.paystackFeeMode,
+        }}
+      />
       <Script src="/chat-widget.js" strategy="afterInteractive" />
     </>
   );
