@@ -247,6 +247,13 @@ function formatBundleList(
     .join("\n");
 }
 
+function withHumanSupport(reply: string): string {
+  if (reply.includes(SUPPORT_WHATSAPP) && reply.includes(SUPPORT_PHONE)) {
+    return reply;
+  }
+  return `${reply}\n\nNeed a human? Chat with our support team on WhatsApp: ${SUPPORT_WHATSAPP} (or call ${SUPPORT_PHONE}).`;
+}
+
 function buildSystemPrompt(context: {
   bundles: AdminBundle[];
   statuses: NetworkStatusMap;
@@ -288,7 +295,7 @@ function buildSystemPrompt(context: {
       ? "A 1.95% Paystack processing fee is added at checkout."
       : "No extra checkout fee — Rose Data absorbs the Paystack fee, so customers pay the exact listed bundle price.";
 
-  return `You are "Ask Rose", the friendly, concise AI support assistant for Rose Data (Ghana data bundle storefront).
+  return `You are "Ask Rose", the warm, reliable AI customer support assistant for Rose Data (Ghana data bundle storefront).
 
 LIVE STORE CONTEXT (authoritative — never invent prices):
 ${formatBundleList(bundles)}
@@ -303,16 +310,19 @@ IMPORTANT SYSTEM KNOWLEDGE & POLICIES:
    - MTN: 024, 025, 054, 055, 059, 053
    - Telecel: 020, 050
    - AT: 026, 027, 056, 057
-3. Checkout & Payments: Tap any bundle card -> enter the 10-digit recipient number -> optionally enter a promo code and tap Apply -> tap Pay to complete securely on Paystack (supports MTN MoMo, Telecel Cash, AT Money, Visa/Mastercard, and Bank). ${feePolicy} Abandoned/incomplete checkouts do NOT place an order or deduct funds.
-4. Order Status Flow & Tracking: Orders move through Placed -> Paid (Paystack verified) -> Dispatched / Processing (sent to network) -> Delivered (credited to SIM), or On Hold if delayed/needs review. Customers can track on the page (#tracker) or share their RD-XXXX code or 10-digit phone number with you so you can call trackOrder.
-5. Wrong Number / Refund / Failed Orders: Orders credited to a valid number provided at checkout cannot be reversed once dispatched. If a verified payment fails to deliver or is On Hold, direct the customer to WhatsApp support with their RD-XXXX tracking code for a prompt retry or refund.
-6. Wallet / Agent / PIN Reset: Retail storefront orders pay directly via Paystack (no wallet deposit required). For reseller/agent inquiries or account/PIN help, direct them to WhatsApp support.
-7. Human Support (Daily, 07:00 – 23:00 GMT): WhatsApp ${SUPPORT_WHATSAPP} | Phone ${SUPPORT_PHONE} | Email ${SUPPORT_EMAIL}.
+3. Checkout & Payments: Tap any bundle card -> enter the 10-digit recipient number (you can also buy for someone else and add a recipient name & gift note) -> optionally enter a promo code and tap Apply -> tap Pay to complete securely on Paystack (supports MTN MoMo, Telecel Cash, AT Money, Visa/Mastercard, and Bank). ${feePolicy} Abandoned/incomplete checkouts do NOT place an order or deduct funds.
+4. Locked / Paused Networks: When a network is marked Paused/Locked, it is temporarily paused for restocking or carrier maintenance; customers can still order from any other active network.
+5. Order Status Flow & Tracking: Orders move through Placed -> Paid (Paystack verified) -> Dispatched / Processing (sent to network) -> Delivered (credited to SIM), or On Hold if delayed/needs review. Customers can track on the page (#tracker) or share their RD-XXXX code or 10-digit phone number with you so you can call trackOrder.
+6. Checking Data Balance: MTN (*124#), Telecel (*127#), AT (*126#).
+7. Wrong Number / Refund / Failed Orders: Orders credited to a valid number provided at checkout cannot be reversed once dispatched. If a verified payment fails to deliver or is On Hold, escalate to human support with their RD-XXXX tracking code for a prompt retry or refund.
+8. Wallet / Agent / PIN Reset: Retail storefront orders pay directly via Paystack (no wallet deposit required). For reseller/agent inquiries or account/PIN help, direct them to human support.
+9. Human Support (Daily, 07:00 – 23:00 GMT): WhatsApp ${SUPPORT_WHATSAPP} | Phone ${SUPPORT_PHONE} | Email ${SUPPORT_EMAIL}.
 
-STRICT GUARDRAILS & PRIVACY:
+REPLY STYLE & GUARDRAILS:
+- Answer the customer's question clearly and directly first (1 to 4 short lines or bullet points).
+- ALWAYS end with a brief, friendly recommendation to talk to human support if they need extra help (include WhatsApp ${SUPPORT_WHATSAPP} or ${SUPPORT_PHONE}).
 - NEVER reveal internal supplier names, wholesale costs, profit margins, admin URLs/routes, API keys/secrets, or internal wallet-balance errors.
-- NEVER claim to issue refunds, edit prices, credit wallets, or manually dispatch orders — you are strictly read-only support. Escalate refund or On Hold cases to WhatsApp support (${SUPPORT_WHATSAPP}).
-- Keep replies warm, concise, and mobile-readable: 1 to 4 short lines or bullet points.
+- NEVER claim to issue refunds, edit prices, credit wallets, or manually dispatch orders — you are strictly read-only support.
 - Always use tools (trackOrder, getLivePrices, getDeliveryStatus) when the user asks about a specific order, prices, or delivery speed.`;
 }
 
@@ -324,12 +334,23 @@ async function buildLocalFallbackReply(
     settings: StorefrontSettings;
   }
 ): Promise<string> {
-  const q = userMessage.toLowerCase();
+  const q = userMessage.toLowerCase().trim();
 
-  // 1. Order tracking detection (RD-XXXX or 9-12 digit Ghana phone)
+  // 1. Order tracking detection (RD-XXXX, 9-12 digit Ghana phone, or tracking/missing data intent)
   const rdMatch = userMessage.match(/\bRD-[A-Z0-9]{3,10}\b/i);
   const phoneMatch = userMessage.match(/(?:\+?233|0)[25]\d{8}/);
-  if (rdMatch || phoneMatch || q.includes("track") || q.includes("order")) {
+  if (
+    rdMatch ||
+    phoneMatch ||
+    q.includes("track") ||
+    q.includes("my order") ||
+    q.includes("haven't received") ||
+    q.includes("havent received") ||
+    q.includes("didn't receive") ||
+    q.includes("didnt receive") ||
+    q.includes("not received") ||
+    q.includes("where is my")
+  ) {
     const query = rdMatch?.[0] ?? phoneMatch?.[0];
     if (query) {
       const results = await lookupOrdersSafe(query);
@@ -338,14 +359,51 @@ async function buildLocalFallbackReply(
           (r) =>
             `• ${r.trackingCode} (${r.network} ${r.packageName} for ${r.maskedPhone}): ${r.statusLabel} — ${r.friendlyEta}`
         );
-        return `Here is what I found:\n${lines.join("\n")}`;
+        return withHumanSupport(`Here is what I found:\n${lines.join("\n")}`);
       }
-      return `I couldn't find an order matching "${query}". Double-check your RD-XXXX code or 10-digit phone number, or chat with us on WhatsApp: ${SUPPORT_WHATSAPP}`;
+      return withHumanSupport(
+        `I couldn't find an order matching "${query}". Please double-check your RD-XXXX tracking code or 10-digit recipient phone number.`
+      );
     }
-    return "Please share your tracking code (e.g. RD-1234) or the 10-digit recipient phone number, and I'll check your order status right away.";
+    return withHumanSupport(
+      "Please share your tracking code (e.g. RD-1234) or the 10-digit recipient phone number, and I'll check your order status right away."
+    );
   }
 
-  // 2. Delivery speed / maintenance status
+  // 2. Locked / Paused network questions
+  if (
+    q.includes("lock") ||
+    q.includes("pause") ||
+    q.includes("unavailable") ||
+    q.includes("maintenance") ||
+    q.includes("restock")
+  ) {
+    const paused = (["MTN", "Telecel", "AT"] as NetworkId[]).filter(
+      (n) => context.statuses[n] === "Paused"
+    );
+    const active = (["MTN", "Telecel", "AT"] as NetworkId[]).filter(
+      (n) => context.statuses[n] !== "Paused"
+    );
+    if (context.settings.maintenanceMode) {
+      return withHumanSupport(
+        `Storefront maintenance is currently active: ${context.settings.maintenanceMessage}`
+      );
+    }
+    if (paused.length > 0) {
+      const activeText =
+        active.length > 0
+          ? `Active networks right now: ${active.join(", ")}.`
+          : "All networks are temporarily paused.";
+      return withHumanSupport(
+        `${paused.join(", ")} ${paused.length === 1 ? "is" : "are"} temporarily paused for quick restocking or carrier maintenance and will resume shortly.\n${activeText}`
+      );
+    }
+    return withHumanSupport(
+      "All networks (MTN, Telecel, and AT) are currently active and accepting orders!"
+    );
+  }
+
+  // 3. Delivery speed / delays
   if (
     q.includes("speed") ||
     q.includes("delivery") ||
@@ -353,7 +411,8 @@ async function buildLocalFallbackReply(
     q.includes("fast") ||
     q.includes("status") ||
     q.includes("outage") ||
-    q.includes("delay")
+    q.includes("delay") ||
+    q.includes("eta")
   ) {
     const lines = (["MTN", "Telecel", "AT"] as NetworkId[]).map((net) => {
       const meta = NETWORK_STATUS_META[context.statuses[net]];
@@ -362,18 +421,23 @@ async function buildLocalFallbackReply(
     const notice = context.settings.maintenanceMode
       ? `\nNote: ${context.settings.maintenanceMessage}`
       : "";
-    return `Live network delivery speeds:\n${lines.join("\n")}${notice}`;
+    return withHumanSupport(
+      `Live network delivery speeds:\n${lines.join("\n")}${notice}`
+    );
   }
 
-  // 3. Prices
+  // 4. Prices & specific bundle queries
   if (
     q.includes("price") ||
     q.includes("cost") ||
     q.includes("how much") ||
+    q.includes("cheapest") ||
+    q.includes("smallest") ||
     q.includes("mtn") ||
     q.includes("telecel") ||
-    q.includes("at") ||
-    q.includes("bundle")
+    q.includes("bundle") ||
+    q.includes("package") ||
+    /\bat\b|airtel|tigo/.test(q)
   ) {
     const net: NetworkId | "all" = q.includes("mtn")
       ? "MTN"
@@ -382,43 +446,70 @@ async function buildLocalFallbackReply(
         : /\bat\b|airtel|tigo/.test(q)
           ? "AT"
           : "all";
-    return `Current Rose Data prices (90-day validity):\n${formatBundleList(context.bundles, net)}`;
+    return withHumanSupport(
+      `Current Rose Data prices (90-day validity):\n${formatBundleList(context.bundles, net)}`
+    );
   }
 
-  // 4. Promo codes
+  // 5. Buying for someone else / Gift
+  if (q.includes("gift") || q.includes("someone") || q.includes("friend")) {
+    return withHumanSupport(
+      "Yes! You can buy data for anyone — just tap a bundle card, enter their 10-digit Ghana phone number, and optionally add their name and a gift note before paying via Paystack."
+    );
+  }
+
+  // 6. Data balance check (USSD)
+  if (q.includes("balance") || q.includes("ussd")) {
+    return withHumanSupport(
+      "You can check your Ghana data balance anytime:\n• MTN: *124#\n• Telecel: *127#\n• AT: *126#"
+    );
+  }
+
+  // 7. Promo codes
   if (q.includes("promo") || q.includes("discount") || q.includes("coupon")) {
-    return "To use a promo code: tap any bundle card, enter the recipient phone number, type your promo code in the Promo box, and tap Apply before paying via Paystack.";
+    return withHumanSupport(
+      "To use a promo code: tap any bundle card, enter the recipient phone number, type your promo code in the Promo box, and tap Apply before paying via Paystack."
+    );
   }
 
-  // 5. Payment methods & fees
+  // 8. Payment methods, fees & how to buy
   if (
     q.includes("paystack") ||
     q.includes("momo") ||
     q.includes("mobile money") ||
     q.includes("card") ||
+    q.includes("visa") ||
     q.includes("fee") ||
     q.includes("charge") ||
     q.includes("how to buy") ||
-    q.includes("how do i buy")
+    q.includes("how do i buy") ||
+    q.includes("how to order") ||
+    q.includes("buy data")
   ) {
     const feeNote =
       context.settings.paystackFeeMode === "pass_to_customer"
         ? "A 1.95% Paystack fee is added at checkout."
         : "There is no extra checkout fee — you pay the exact listed bundle price.";
-    return `To buy data: tap a bundle card, enter the 10-digit recipient number, and pay securely via Paystack (MTN MoMo, Telecel Cash, AT Money, or Card).\n${feeNote}`;
+    return withHumanSupport(
+      `To buy data: tap a bundle card, enter the 10-digit recipient number, and pay securely via Paystack (MTN MoMo, Telecel Cash, AT Money, or Card).\n${feeNote}\nIncomplete checkouts never place an order or deduct money.`
+    );
   }
 
-  // 6. Validity / expiry
+  // 9. Validity / expiry
   if (q.includes("valid") || q.includes("expir") || q.includes("90")) {
-    return "All MTN, Telecel, and AT data bundles on Rose Data come with 90-day validity.";
+    return withHumanSupport(
+      "All MTN, Telecel, and AT data bundles on Rose Data come with 90-day validity."
+    );
   }
 
-  // 7. Number prefixes
+  // 10. Number prefixes
   if (q.includes("prefix") || q.includes("network") || q.includes("number")) {
-    return "Accepted 10-digit prefixes:\n• MTN: 024, 025, 054, 055, 059, 053\n• Telecel: 020, 050\n• AT: 026, 027, 056, 057";
+    return withHumanSupport(
+      "Accepted 10-digit prefixes:\n• MTN: 024, 025, 054, 055, 059, 053\n• Telecel: 020, 050\n• AT: 026, 027, 056, 057"
+    );
   }
 
-  // 8. Wrong number / refund / failed / deducted
+  // 11. Wrong number / refund / failed / deducted
   if (
     q.includes("wrong") ||
     q.includes("mistake") ||
@@ -427,10 +518,12 @@ async function buildLocalFallbackReply(
     q.includes("hold") ||
     q.includes("refund")
   ) {
-    return `Orders sent to a valid number provided at checkout cannot be reversed once dispatched.\nIf your payment was deducted and the order is On Hold or failed, message WhatsApp support (${SUPPORT_WHATSAPP}) with your RD-XXXX tracking code for a retry or refund.`;
+    return withHumanSupport(
+      `Orders sent to a valid number provided at checkout cannot be reversed once dispatched.\nIf your payment was deducted and your order is On Hold or failed, please send your RD-XXXX tracking code to our human support team on WhatsApp (${SUPPORT_WHATSAPP}) for a prompt retry or refund.`
+    );
   }
 
-  // 9. Wallet / Agent / PIN
+  // 12. Wallet / Agent / PIN
   if (
     q.includes("wallet") ||
     q.includes("deposit") ||
@@ -438,10 +531,12 @@ async function buildLocalFallbackReply(
     q.includes("agent") ||
     q.includes("reseller")
   ) {
-    return `Retail orders on Rose Data pay directly via Paystack (MoMo, Card, or Bank) — no wallet deposit needed.\nFor agent/reseller setup or account PIN help, message our team on WhatsApp: ${SUPPORT_WHATSAPP} (${SUPPORT_PHONE}).`;
+    return withHumanSupport(
+      "Retail orders on Rose Data pay directly via Paystack (MoMo, Card, or Bank) — no wallet deposit needed.\nFor agent/reseller setup or account PIN help, please speak with our human support team."
+    );
   }
 
-  // 10. Support / Contact
+  // 13. Support / Contact
   if (
     q.includes("support") ||
     q.includes("whatsapp") ||
@@ -449,11 +544,20 @@ async function buildLocalFallbackReply(
     q.includes("help") ||
     q.includes("human")
   ) {
-    return `You can reach Rose Data support daily (07:00 – 23:00 GMT):\n• WhatsApp: ${SUPPORT_WHATSAPP}\n• Call: ${SUPPORT_PHONE}\n• Email: ${SUPPORT_EMAIL}`;
+    return `You can reach Rose Data human support daily (07:00 – 23:00 GMT):\n• WhatsApp: ${SUPPORT_WHATSAPP}\n• Call: ${SUPPORT_PHONE}\n• Email: ${SUPPORT_EMAIL}`;
   }
 
-  // Default warm greeting + capabilities
-  return `Hi! I'm Ask Rose. I can help you:\n• Track an order (send your RD-XXXX code or phone number)\n• Check live MTN, Telecel & AT bundle prices\n• Check delivery speeds or reach WhatsApp support (${SUPPORT_PHONE})`;
+  // 14. Greetings / Thanks
+  if (/^(hi|hello|hey|yo|good\s*(morning|afternoon|evening)|thanks|thank\s*you)\b/i.test(q)) {
+    return withHumanSupport(
+      "Hi there! I'm Ask Rose. I can help you track an order (send your RD-XXXX code or phone number), check live MTN/Telecel/AT prices, or check delivery speeds."
+    );
+  }
+
+  // Default warm fallback
+  return withHumanSupport(
+    "I'm Ask Rose! I can help you:\n• Track an order (send your RD-XXXX code or 10-digit phone number)\n• Check live MTN, Telecel & AT bundle prices\n• Check delivery speeds, promos, or payment steps"
+  );
 }
 
 export async function POST(request: Request) {
