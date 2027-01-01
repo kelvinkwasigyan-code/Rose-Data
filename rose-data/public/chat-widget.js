@@ -23,7 +23,8 @@
   var messages = [];
   var isOpen = false;
   var isStreaming = false;
-  var savedBodyOverflow = "";
+  var savedBodyStyles = null;
+  var savedScrollY = 0;
 
   function escapeHtml(str) {
     return String(str)
@@ -144,13 +145,55 @@
   var sendBtn = root.querySelector(".ar-send");
   var chips = root.querySelectorAll(".ar-chip");
 
+  function syncSheetViewport() {
+    if (!isOpen || window.innerWidth >= 640) {
+      sheet.style.height = "";
+      sheet.style.maxHeight = "";
+      sheet.style.top = "";
+      sheet.style.bottom = "";
+      return;
+    }
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var pad = 8;
+    var availH = Math.max(240, Math.floor(vv.height - pad * 2));
+    var targetH = Math.min(600, availH);
+    var topPos = Math.max(pad, Math.floor(vv.offsetTop + (vv.height - targetH - pad)));
+    sheet.style.height = targetH + "px";
+    sheet.style.maxHeight = availH + "px";
+    sheet.style.top = topPos + "px";
+    sheet.style.bottom = "auto";
+    scrollToBottom();
+  }
+
   function lockMobileScroll(lock) {
-    if (window.innerWidth >= 640) return;
-    if (lock) {
-      savedBodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = savedBodyOverflow || "";
+    if (lock && window.innerWidth < 640) {
+      if (!savedBodyStyles) {
+        savedScrollY = window.scrollY || window.pageYOffset || 0;
+        savedBodyStyles = {
+          overflow: document.body.style.overflow,
+          position: document.body.style.position,
+          top: document.body.style.top,
+          left: document.body.style.left,
+          right: document.body.style.right,
+          width: document.body.style.width,
+        };
+        document.body.style.overflow = "hidden";
+        document.body.style.position = "fixed";
+        document.body.style.top = "-" + savedScrollY + "px";
+        document.body.style.left = "0";
+        document.body.style.right = "0";
+        document.body.style.width = "100%";
+      }
+    } else if (!lock && savedBodyStyles) {
+      document.body.style.overflow = savedBodyStyles.overflow;
+      document.body.style.position = savedBodyStyles.position;
+      document.body.style.top = savedBodyStyles.top;
+      document.body.style.left = savedBodyStyles.left;
+      document.body.style.right = savedBodyStyles.right;
+      document.body.style.width = savedBodyStyles.width;
+      savedBodyStyles = null;
+      window.scrollTo(0, savedScrollY);
     }
   }
 
@@ -160,7 +203,8 @@
     sheet.setAttribute("aria-hidden", next ? "false" : "true");
     launcher.classList.toggle("ar-hidden", next);
     lockMobileScroll(next);
-    if (next) {
+    syncSheetViewport();
+    if (next && window.innerWidth >= 640) {
       setTimeout(function () {
         inputEl.focus();
       }, 120);
@@ -281,10 +325,24 @@
   });
 
   window.addEventListener("resize", function () {
-    if (isOpen && window.innerWidth >= 640 && savedBodyOverflow !== undefined) {
-      document.body.style.overflow = savedBodyOverflow || "";
+    if (isOpen && window.innerWidth >= 640) {
+      lockMobileScroll(false);
     } else if (isOpen && window.innerWidth < 640) {
-      document.body.style.overflow = "hidden";
+      lockMobileScroll(true);
     }
+    syncSheetViewport();
+  });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncSheetViewport);
+    window.visualViewport.addEventListener("scroll", syncSheetViewport);
+  }
+
+  inputEl.addEventListener("focus", function () {
+    setTimeout(syncSheetViewport, 100);
+  });
+
+  inputEl.addEventListener("blur", function () {
+    setTimeout(syncSheetViewport, 100);
   });
 })();
