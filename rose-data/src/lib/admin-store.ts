@@ -322,14 +322,23 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
     }
   }
 
+  const savedByExactId = new Map<string, AdminBundle>();
   const savedById = new Map<string, AdminBundle>();
   const savedByNetVol = new Map<string, AdminBundle>();
   for (const b of memoryBundles) {
+    savedByExactId.set(b.id, b);
     savedById.set(b.id.toUpperCase(), b);
     savedByNetVol.set(normalizeBundleVolumeKey(b.network, b.volume), b);
   }
-  // Authoritative database rows always win over in-memory defaults
-  for (const b of dbBundles) {
+  // Authoritative database rows always win over in-memory defaults;
+  // prefer uppercase/exact provider IDs over legacy lowercase duplicates
+  const sortedDbBundles = [...dbBundles].sort((a, b) => {
+    const aUpper = a.id === a.id.toUpperCase() ? 1 : 0;
+    const bUpper = b.id === b.id.toUpperCase() ? 1 : 0;
+    return aUpper - bUpper;
+  });
+  for (const b of sortedDbBundles) {
+    savedByExactId.set(b.id, b);
     savedById.set(b.id.toUpperCase(), b);
     savedByNetVol.set(normalizeBundleVolumeKey(b.network, b.volume), b);
   }
@@ -340,7 +349,9 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
       memoryBundles = providerCatalog.map((p) => {
         const netVolKey = normalizeBundleVolumeKey(p.network, p.volume);
         const existing =
-          savedById.get(p.id.toUpperCase()) ?? savedByNetVol.get(netVolKey);
+          savedByExactId.get(p.id) ??
+          savedById.get(p.id.toUpperCase()) ??
+          savedByNetVol.get(netVolKey);
         if (existing) {
           return {
             ...existing,
