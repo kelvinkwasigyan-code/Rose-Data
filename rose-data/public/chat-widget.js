@@ -1,7 +1,12 @@
 (function () {
   if (typeof window === "undefined" || typeof document === "undefined") return;
   if (window.__askRoseWidgetLoaded) return;
-  if (window.location.pathname.startsWith("/admin")) return;
+  if (
+    window.location.pathname.startsWith("/admin") ||
+    document.querySelector(".admin-theme-root")
+  ) {
+    return;
+  }
   window.__askRoseWidgetLoaded = true;
 
   var BOT_NAME = "Ask Rose";

@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
-import Script from "next/script";
 import { SplashScreen } from "@/components/SplashScreen";
 import "./globals.css";
 
@@ -67,7 +66,6 @@ export default function RootLayout({
       <body className="font-sans bg-[var(--bg-blush)] text-[var(--plum-text)] antialiased overflow-x-clip transition-colors duration-200">
         <SplashScreen />
         {children}
-        <Script src="/chat-widget.js" strategy="afterInteractive" />
       </body>
     </html>
   );

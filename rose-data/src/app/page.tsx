@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { RoseDataStorefront } from "@/components/RoseDataStorefront";
@@ -78,8 +79,11 @@ async function StorefrontLoader() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<div className="min-h-svh bg-[var(--bg-blush)]" />}>
-      <StorefrontLoader />
-    </Suspense>
+    <>
+      <Suspense fallback={<div className="min-h-svh bg-[var(--bg-blush)]" />}>
+        <StorefrontLoader />
+      </Suspense>
+      <Script src="/chat-widget.js" strategy="afterInteractive" />
+    </>
   );
 }
