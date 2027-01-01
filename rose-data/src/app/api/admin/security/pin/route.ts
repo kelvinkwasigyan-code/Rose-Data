@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import {
+  ADMIN_COOKIE_NAME,
   ADMIN_LAST_ACTIVE_COOKIE,
+  ADMIN_PIN_ENABLED_COOKIE,
+  createAdminSessionToken,
   getAdminSession,
   hasValidAdminTokenIgnoringIdle,
   hashAdminPassword,
@@ -77,7 +80,20 @@ export async function PUT(request: Request) {
     "Updated 6-digit idle unlock code"
   );
 
-  return NextResponse.json({ ok: true, hasPinConfigured: true });
+  const response = NextResponse.json({ ok: true, hasPinConfigured: true });
+  response.cookies.set(ADMIN_PIN_ENABLED_COOKIE, "1", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+  response.cookies.set(ADMIN_LAST_ACTIVE_COOKIE, String(Date.now()), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+  return response;
 }
 
 export async function POST(request: Request) {
@@ -133,6 +149,26 @@ export async function POST(request: Request) {
     secure: process.env.NODE_ENV === "production",
     path: "/",
   });
+  response.cookies.set(ADMIN_PIN_ENABLED_COOKIE, "1", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+  if (tokenCheck.sessionId !== "supabase-session") {
+    const refreshed = createAdminSessionToken(
+      tokenCheck.actorEmail,
+      tokenCheck.sessionId
+    );
+    if (refreshed) {
+      response.cookies.set(ADMIN_COOKIE_NAME, refreshed.token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+      });
+    }
+  }
 
   return response;
 }
@@ -151,5 +187,7 @@ export async function DELETE() {
     "Removed 6-digit idle unlock code"
   );
 
-  return NextResponse.json({ ok: true, hasPinConfigured: false });
+  const response = NextResponse.json({ ok: true, hasPinConfigured: false });
+  response.cookies.delete(ADMIN_PIN_ENABLED_COOKIE);
+  return response;
 }

@@ -13,6 +13,7 @@ export const ADMIN_COOKIE_NAME = "rose_admin_session";
 export const SUPABASE_ACCESS_COOKIE = "rose_sb_access_token";
 export const ADMIN_PRICING_UNLOCK_COOKIE = "rose_admin_pricing_unlock";
 export const ADMIN_LAST_ACTIVE_COOKIE = "rose_admin_last_active";
+export const ADMIN_PIN_ENABLED_COOKIE = "rose_admin_pin_enabled";
 export const ADMIN_IDLE_TIMEOUT_MS = 1000 * 60 * 15; // 15 minutes
 export const ADMIN_PIN_IDLE_TIMEOUT_MS = 1000 * 60 * 60; // 1 hour
 const SESSION_TTL_MS = 1000 * 60 * 60 * 4; // 4 hours
@@ -73,7 +74,7 @@ function signPayload(payload: string, key: string): string {
 
 export function createAdminSessionToken(
   email = "admin@rosedata.gh",
-  sessionId = randomUUID()
+  sessionId: string = randomUUID()
 ): { token: string; sessionId: string; expiresAt: number } | null {
   const key = getSigningKey();
   if (!key) return null;
@@ -282,18 +283,23 @@ export async function hasValidAdminTokenIgnoringIdle(): Promise<{
 }
 
 export async function getAdminSession(
-  idleLimitMs = ADMIN_IDLE_TIMEOUT_MS
+  idleLimitMs?: number
 ): Promise<{
   authenticated: boolean;
   actorEmail: string;
   sessionId?: string;
 }> {
   const cookieStore = await cookies();
+  const effectiveIdleLimit =
+    idleLimitMs ??
+    (cookieStore.get(ADMIN_PIN_ENABLED_COOKIE)?.value === "1"
+      ? ADMIN_PIN_IDLE_TIMEOUT_MS
+      : ADMIN_IDLE_TIMEOUT_MS);
   const lastActiveRaw = cookieStore.get(ADMIN_LAST_ACTIVE_COOKIE)?.value;
   const lastActiveMs = lastActiveRaw ? Number(lastActiveRaw) : NaN;
   if (
     !Number.isFinite(lastActiveMs) ||
-    Date.now() - lastActiveMs > idleLimitMs
+    Date.now() - lastActiveMs > effectiveIdleLimit
   ) {
     return { authenticated: false, actorEmail: "" };
   }

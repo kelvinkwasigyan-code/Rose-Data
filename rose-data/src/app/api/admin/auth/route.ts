@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   ADMIN_COOKIE_NAME,
   ADMIN_LAST_ACTIVE_COOKIE,
+  ADMIN_PIN_ENABLED_COOKIE,
   ADMIN_PRICING_UNLOCK_COOKIE,
   createAdminSessionToken,
   getAdminSession,
@@ -197,6 +198,14 @@ export async function POST(request: Request) {
     secure: process.env.NODE_ENV === "production",
     path: "/",
   });
+  if (settings.adminPinHash) {
+    response.cookies.set(ADMIN_PIN_ENABLED_COOKIE, "1", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+    });
+  }
 
   return response;
 }

@@ -134,6 +134,10 @@ export function AdminShell({
 
     try {
       if (sessionStorage.getItem("rose_admin_verified") !== "1") {
+        if (hasPinConfigured) {
+          const t = window.setTimeout(() => setIdleLocked(true), 0);
+          return () => window.clearTimeout(t);
+        }
         localStorage.removeItem(STORAGE_KEY);
         void fetch("/api/admin/auth", { method: "DELETE" }).finally(() => {
           window.location.replace(`${basePath}/login`);
