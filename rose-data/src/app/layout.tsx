@@ -30,6 +30,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://buyrosedata.com"),
   title: "Rose Data",
   description: "Fast, pretty data bundles for MTN, Telecel & AT.",
   icons: {
