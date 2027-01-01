@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { RoseDataStorefront } from "@/components/RoseDataStorefront";
 import {
   DEFAULT_NETWORK_STATUSES,
@@ -9,8 +11,6 @@ import {
 } from "@/data/bundles";
 import { getAdminBundles, getStoreSettings } from "@/lib/admin-store";
 import { getSupabaseAdmin } from "@/lib/supabase";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
@@ -41,7 +41,8 @@ async function getInitialNetworkStatuses(): Promise<NetworkStatusMap> {
   return { ...DEFAULT_NETWORK_STATUSES };
 }
 
-export default async function Home() {
+async function StorefrontLoader() {
+  await connection();
   const [adminBundles, networkStatuses, settings] = await Promise.all([
     getAdminBundles(),
     getInitialNetworkStatuses(),
@@ -72,5 +73,13 @@ export default async function Home() {
         paystackFeeMode: settings.paystackFeeMode,
       }}
     />
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<div className="min-h-svh bg-[var(--bg-blush)]" />}>
+      <StorefrontLoader />
+    </Suspense>
   );
 }
