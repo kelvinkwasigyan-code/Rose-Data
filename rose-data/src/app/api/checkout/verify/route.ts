@@ -82,7 +82,8 @@ export async function GET(request: Request) {
     let orderRecord: OrderRecord | null = null;
 
     if (supabase && trackingCode) {
-      const { data: existing } = await supabase
+      let existing: Record<string, unknown> | null = null;
+      const { data: fullRow, error: fullErr } = await supabase
         .from("orders")
         .select(
           "tracking_code, network, bundle_id, bundle_volume, price_ghs, recipient_phone, recipient_name, gift_note, payment_method, status, estimated_delivery, created_at"
@@ -90,26 +91,35 @@ export async function GET(request: Request) {
         .eq("tracking_code", trackingCode)
         .maybeSingle();
 
+      if (!fullErr && fullRow) {
+        existing = fullRow as Record<string, unknown>;
+      } else if (fullErr) {
+        const { data: baseRow } = await supabase
+          .from("orders")
+          .select(
+            "tracking_code, network, bundle_id, bundle_volume, price_ghs, recipient_phone, payment_method, status, created_at"
+          )
+          .eq("tracking_code", trackingCode)
+          .maybeSingle();
+        if (baseRow) {
+          existing = baseRow as Record<string, unknown>;
+        }
+      }
+
       if (existing) {
         let finalStatus: OrderStep = toOrderStep(
           String(existing.status ?? "confirmed")
         );
-        let finalDelivery = existing.estimated_delivery as string;
+        let finalDelivery =
+          (existing.estimated_delivery as string) ?? "Payment confirmed";
 
         if (existing.status === "placed" || existing.status === "pending") {
           const verifiedRef = json.data.reference ?? reference;
           await updateAdminOrderRecord(trackingCode, {
             status: "paid",
+            paymentReference: verifiedRef,
+            estimatedDelivery: "Payment confirmed via Paystack",
           });
-          await supabase
-            .from("orders")
-            .update({
-              status: "paid",
-              payment_reference: verifiedRef,
-              estimated_delivery: "Payment confirmed via Paystack",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("tracking_code", trackingCode);
 
           const paidLines = [
             `Code: ${trackingCode}`,

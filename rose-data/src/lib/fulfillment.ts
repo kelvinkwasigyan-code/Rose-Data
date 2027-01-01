@@ -7,7 +7,6 @@ import {
 } from "./bundle-server";
 import { isPaystackTestMode } from "./paystack";
 import { sendResendAlert } from "./resend";
-import { getSupabaseAdmin } from "./supabase";
 import { sendTelegramAlert } from "./telegram";
 
 export interface DispatchPayload {
@@ -22,43 +21,22 @@ export interface DispatchPayload {
 export async function dispatchBundleOrder(
   payload: DispatchPayload
 ): Promise<{ dispatched: boolean; providerRef?: string; error?: string }> {
-  const supabase = getSupabaseAdmin();
-
   // Never charge the live Bundle Server Stock Wallet during Paystack Test Mode
   if (isPaystackTestMode()) {
     const testRef = `TEST-${payload.trackingCode}`;
     await updateAdminOrderRecord(payload.trackingCode, {
       status: "delivered",
       providerReference: testRef,
+      estimatedDelivery: "Test order simulated (stock wallet not charged)",
     });
-    if (supabase) {
-      await supabase
-        .from("orders")
-        .update({
-          status: "delivered",
-          provider_reference: testRef,
-          estimated_delivery: "Test order simulated (stock wallet not charged)",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("tracking_code", payload.trackingCode);
-    }
     return { dispatched: true, providerRef: testRef };
   }
 
   if (!isBundleServerConfigured()) {
     await updateAdminOrderRecord(payload.trackingCode, {
       status: "processing",
+      estimatedDelivery: "Sent to Bundle Server gateway",
     });
-    if (supabase) {
-      await supabase
-        .from("orders")
-        .update({
-          status: "processing",
-          estimated_delivery: "Sent to Bundle Server gateway",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("tracking_code", payload.trackingCode);
-    }
     return { dispatched: true };
   }
 
@@ -75,23 +53,10 @@ export async function dispatchBundleOrder(
     ...(result.providerReference
       ? { providerReference: result.providerReference }
       : {}),
+    estimatedDelivery: result.accepted
+      ? "Dispatched via Bundle Server"
+      : result.error ?? "Dispatch failed",
   });
-
-  if (supabase) {
-    await supabase
-      .from("orders")
-      .update({
-        status: result.accepted ? "processing" : "failed",
-        ...(result.providerReference
-          ? { provider_reference: result.providerReference }
-          : {}),
-        estimated_delivery: result.accepted
-          ? "Dispatched via Bundle Server"
-          : result.error ?? "Dispatch failed",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("tracking_code", payload.trackingCode);
-  }
 
   if (!result.accepted) {
     const alertLines = [

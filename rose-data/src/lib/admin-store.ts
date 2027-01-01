@@ -867,28 +867,69 @@ export async function updateAdminOrderRecord(
   patch: {
     status?: AdminOrderStatus;
     providerReference?: string;
+    paymentReference?: string;
+    estimatedDelivery?: string;
     adminNote?: string;
   }
 ): Promise<void> {
   memoryOrders = memoryOrders.map((o) =>
-    o.trackingCode === trackingCode ? { ...o, ...patch } : o
+    o.trackingCode === trackingCode
+      ? {
+          ...o,
+          ...(patch.status ? { status: patch.status } : {}),
+          ...(patch.providerReference
+            ? { providerReference: patch.providerReference }
+            : {}),
+          ...(patch.paymentReference
+            ? { paystackReference: patch.paymentReference }
+            : {}),
+          ...(patch.adminNote !== undefined
+            ? { adminNote: patch.adminNote }
+            : {}),
+        }
+      : o
   );
 
   const supabase = getSupabaseAdmin();
   if (supabase) {
-    await supabase
+    const fullUpdate = {
+      ...(patch.status ? { status: patch.status } : {}),
+      ...(patch.providerReference
+        ? { provider_reference: patch.providerReference }
+        : {}),
+      ...(patch.paymentReference
+        ? { payment_reference: patch.paymentReference }
+        : {}),
+      ...(patch.estimatedDelivery !== undefined
+        ? { estimated_delivery: patch.estimatedDelivery }
+        : {}),
+      ...(patch.adminNote !== undefined ? { admin_note: patch.adminNote } : {}),
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
       .from("orders")
-      .update({
-        ...(patch.status ? { status: patch.status } : {}),
-        ...(patch.providerReference
-          ? { provider_reference: patch.providerReference }
-          : {}),
-        ...(patch.adminNote !== undefined
-          ? { admin_note: patch.adminNote }
-          : {}),
-        updated_at: new Date().toISOString(),
-      })
+      .update(fullUpdate)
       .eq("tracking_code", trackingCode);
+
+    if (error) {
+      // Fallback for older orders table missing optional columns
+      const coreUpdate: Record<string, unknown> = {
+        ...(patch.status ? { status: patch.status } : {}),
+        ...(patch.estimatedDelivery !== undefined
+          ? { estimated_delivery: patch.estimatedDelivery }
+          : {}),
+      };
+      if (Object.keys(coreUpdate).length > 0) {
+        const { error: coreErr } = await supabase
+          .from("orders")
+          .update(coreUpdate)
+          .eq("tracking_code", trackingCode);
+        if (coreErr) {
+          console.error("Failed to update order in Supabase:", coreErr.message);
+        }
+      }
+    }
   }
 }
 

@@ -84,18 +84,11 @@ export async function POST(request: Request) {
       ) {
         alreadyProcessed = true;
       } else if (existing) {
-        await updateAdminOrderRecord(trackingCode, { status: "paid" });
-        if (supabase) {
-          await supabase
-            .from("orders")
-            .update({
-              status: "paid",
-              payment_reference: reference ?? null,
-              estimated_delivery: "Payment verified — dispatching via Bundle Server",
-              updated_at: new Date().toISOString(),
-            })
-            .eq("tracking_code", trackingCode);
-        }
+        await updateAdminOrderRecord(trackingCode, {
+          status: "paid",
+          paymentReference: reference ?? undefined,
+          estimatedDelivery: "Payment verified — dispatching via Bundle Server",
+        });
       } else if (payload.data?.metadata?.recipient_phone && payload.data?.metadata?.bundle_id) {
         const bundleId = payload.data.metadata.bundle_id;
         const volMatch = bundleId.match(/(\d+(?:\.\d+)?\s*(?:GB|MB))/i);
