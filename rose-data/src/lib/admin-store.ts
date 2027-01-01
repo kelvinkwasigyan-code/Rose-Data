@@ -265,6 +265,15 @@ export async function saveStoreSettings(
   return next;
 }
 
+function normalizeBundleVolumeKey(network: string, volume: string): string {
+  const cleanVol = volume
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, "")
+    .replace(/^(\d+)\.0+(GB|MB)$/i, "$1$2");
+  return `${network.toUpperCase()}:${cleanVol}`;
+}
+
 export async function getAdminBundles(): Promise<AdminBundle[]> {
   let dbBundles: AdminBundle[] = [];
   const supabase = getSupabaseAdmin();
@@ -313,24 +322,23 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
     }
   }
 
+  const savedById = new Map<string, AdminBundle>();
+  const savedByNetVol = new Map<string, AdminBundle>();
+  for (const b of memoryBundles) {
+    savedById.set(b.id.toUpperCase(), b);
+    savedByNetVol.set(normalizeBundleVolumeKey(b.network, b.volume), b);
+  }
+  // Authoritative database rows always win over in-memory defaults
+  for (const b of dbBundles) {
+    savedById.set(b.id.toUpperCase(), b);
+    savedByNetVol.set(normalizeBundleVolumeKey(b.network, b.volume), b);
+  }
+
   if (isBundleServerConfigured()) {
     const providerCatalog = await fetchAvailableBundles();
     if (providerCatalog && providerCatalog.length > 0) {
-      const savedById = new Map<string, AdminBundle>();
-      const savedByNetVol = new Map<string, AdminBundle>();
-      for (const b of memoryBundles) {
-        savedById.set(b.id.toUpperCase(), b);
-      }
-      for (const b of dbBundles) {
-        savedById.set(b.id.toUpperCase(), b);
-        savedByNetVol.set(
-          `${b.network}:${b.volume.replace(/\s+/g, "").toUpperCase()}`,
-          b
-        );
-      }
-
       memoryBundles = providerCatalog.map((p) => {
-        const netVolKey = `${p.network}:${p.volume.replace(/\s+/g, "").toUpperCase()}`;
+        const netVolKey = normalizeBundleVolumeKey(p.network, p.volume);
         const existing =
           savedById.get(p.id.toUpperCase()) ?? savedByNetVol.get(netVolKey);
         if (existing) {
@@ -361,18 +369,38 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
     }
   }
 
-  return dbBundles.length > 0 ? dbBundles : memoryBundles;
+  if (dbBundles.length > 0) {
+    const merged = memoryBundles.map((m) => {
+      const netVolKey = normalizeBundleVolumeKey(m.network, m.volume);
+      return savedById.get(m.id.toUpperCase()) ?? savedByNetVol.get(netVolKey) ?? m;
+    });
+    const mergedIds = new Set(merged.map((b) => b.id.toUpperCase()));
+    for (const db of dbBundles) {
+      if (!mergedIds.has(db.id.toUpperCase())) {
+        merged.push(db);
+      }
+    }
+    return merged;
+  }
+
+  return memoryBundles;
 }
 
 export async function upsertAdminBundle(
   bundle: AdminBundle
 ): Promise<AdminBundle> {
+  const targetKey = normalizeBundleVolumeKey(bundle.network, bundle.volume);
   const exists = memoryBundles.some(
-    (b) => b.id.toUpperCase() === bundle.id.toUpperCase()
+    (b) =>
+      b.id.toUpperCase() === bundle.id.toUpperCase() ||
+      normalizeBundleVolumeKey(b.network, b.volume) === targetKey
   );
   memoryBundles = exists
     ? memoryBundles.map((b) =>
-        b.id.toUpperCase() === bundle.id.toUpperCase() ? bundle : b
+        b.id.toUpperCase() === bundle.id.toUpperCase() ||
+        normalizeBundleVolumeKey(b.network, b.volume) === targetKey
+          ? bundle
+          : b
       )
     : [bundle, ...memoryBundles];
 
@@ -409,6 +437,31 @@ export async function upsertAdminBundle(
       );
       if (baseErr) {
         throw new Error(`Failed to save bundle: ${baseErr.message}`);
+      }
+    }
+
+    // Keep any legacy rows for the same network + volume in sync so stale rows never override this price
+    const { data: sameNetworkRows } = await supabase
+      .from("bundles")
+      .select("id, network, volume")
+      .eq("network", bundle.network)
+      .eq("active", true);
+    if (sameNetworkRows && sameNetworkRows.length > 0) {
+      const duplicateIds = sameNetworkRows
+        .filter(
+          (row) =>
+            String(row.id).toUpperCase() !== bundle.id.toUpperCase() &&
+            normalizeBundleVolumeKey(
+              String(row.network),
+              String(row.volume)
+            ) === targetKey
+        )
+        .map((row) => String(row.id));
+      if (duplicateIds.length > 0) {
+        await supabase
+          .from("bundles")
+          .update({ active: false, price_ghs: bundle.priceGhs })
+          .in("id", duplicateIds);
       }
     }
   }
@@ -649,6 +702,7 @@ export async function getAdminOrdersList(): Promise<{
 }> {
   const supabase = getSupabaseAdmin();
   if (supabase) {
+    let rows: Record<string, unknown>[] | null = null;
     const { data, error } = await supabase
       .from("orders")
       .select(
@@ -658,7 +712,25 @@ export async function getAdminOrdersList(): Promise<{
       .limit(200);
 
     if (!error && data) {
-      const mapped: AdminOrder[] = data.map((row) => ({
+      rows = data as Record<string, unknown>[];
+    } else if (error) {
+      // Fallback for older orders table schemas missing newer optional columns
+      const { data: baseData, error: baseError } = await supabase
+        .from("orders")
+        .select(
+          "tracking_code, network, bundle_id, bundle_volume, price_ghs, recipient_phone, payment_method, status, created_at"
+        )
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (!baseError && baseData) {
+        rows = baseData as Record<string, unknown>[];
+      } else if (baseError) {
+        console.error("Failed to read orders from Supabase:", baseError.message);
+      }
+    }
+
+    if (rows) {
+      const mapped: AdminOrder[] = rows.map((row) => ({
         trackingCode: row.tracking_code as string,
         network: row.network as AdminOrder["network"],
         bundleId: row.bundle_id as string,
@@ -677,10 +749,100 @@ export async function getAdminOrdersList(): Promise<{
         adminNote: (row.admin_note as string) ?? undefined,
         createdAt: row.created_at as string,
       }));
+      const seenCodes = new Set(mapped.map((o) => o.trackingCode));
+      for (const mem of memoryOrders) {
+        if (!seenCodes.has(mem.trackingCode)) {
+          mapped.unshift(mem);
+        }
+      }
       return { orders: mapped, fromDatabase: true };
     }
   }
   return { orders: memoryOrders, fromDatabase: false };
+}
+
+export async function saveStorefrontOrderSafe(input: {
+  trackingCode: string;
+  network: AdminOrder["network"];
+  bundleId: string;
+  bundleVolume: string;
+  wholesaleCostGhs?: number;
+  priceGhs: number;
+  recipientPhone: string;
+  recipientName?: string;
+  giftNote?: string;
+  paymentMethod: AdminOrder["paymentMethod"];
+  paymentReference: string;
+  status: string;
+  estimatedDelivery: string;
+}): Promise<void> {
+  const memOrder: AdminOrder = {
+    trackingCode: input.trackingCode,
+    network: input.network,
+    bundleId: input.bundleId,
+    bundleVolume: input.bundleVolume,
+    wholesaleCostGhs: input.wholesaleCostGhs ?? 0,
+    priceGhs: input.priceGhs,
+    phoneNumber: input.recipientPhone,
+    ...(input.recipientName ? { recipientName: input.recipientName } : {}),
+    ...(input.giftNote ? { giftNote: input.giftNote } : {}),
+    paymentMethod: input.paymentMethod,
+    paystackReference: input.paymentReference,
+    supplier: "Bundle Server",
+    status: normalizeOrderStatus(input.status),
+    createdAt: new Date().toISOString(),
+  };
+  const existsInMem = memoryOrders.some(
+    (o) => o.trackingCode === input.trackingCode
+  );
+  memoryOrders = existsInMem
+    ? memoryOrders.map((o) =>
+        o.trackingCode === input.trackingCode ? memOrder : o
+      )
+    : [memOrder, ...memoryOrders];
+
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return;
+
+  const { error } = await supabase.from("orders").upsert(
+    {
+      tracking_code: input.trackingCode,
+      network: input.network,
+      bundle_id: input.bundleId,
+      bundle_volume: input.bundleVolume,
+      wholesale_cost_ghs: input.wholesaleCostGhs ?? 0,
+      price_ghs: input.priceGhs,
+      recipient_phone: input.recipientPhone,
+      recipient_name: input.recipientName ?? null,
+      gift_note: input.giftNote ?? null,
+      payment_method: input.paymentMethod,
+      payment_reference: input.paymentReference,
+      status: input.status,
+      estimated_delivery: input.estimatedDelivery,
+    },
+    { onConflict: "tracking_code" }
+  );
+
+  if (error) {
+    // Fallback for older orders table missing optional columns
+    const { error: baseErr } = await supabase.from("orders").upsert(
+      {
+        tracking_code: input.trackingCode,
+        network: input.network,
+        bundle_id: input.bundleId,
+        bundle_volume: input.bundleVolume,
+        price_ghs: input.priceGhs,
+        recipient_phone: input.recipientPhone,
+        payment_method: input.paymentMethod,
+        status: input.status,
+        estimated_delivery: input.estimatedDelivery,
+      },
+      { onConflict: "tracking_code" }
+    );
+    if (baseErr) {
+      console.error("Failed to save order to Supabase:", baseErr.message);
+    }
+  }
 }
 
 function normalizeOrderStatus(raw: string): AdminOrderStatus {

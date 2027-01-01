@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NetworkId, OrderRecord, OrderStep } from "@/data/bundles";
-import { recordWebhookLog } from "@/lib/admin-store";
+import {
+  recordWebhookLog,
+  saveStorefrontOrderSafe,
+  updateAdminOrderRecord,
+} from "@/lib/admin-store";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 import { getPaystackSecretKey } from "@/lib/paystack";
 import { sendResendAlert } from "@/lib/resend";
@@ -94,6 +98,9 @@ export async function GET(request: Request) {
 
         if (existing.status === "placed" || existing.status === "pending") {
           const verifiedRef = json.data.reference ?? reference;
+          await updateAdminOrderRecord(trackingCode, {
+            status: "paid",
+          });
           await supabase
             .from("orders")
             .update({
@@ -186,24 +193,21 @@ export async function GET(request: Request) {
       const bundleVolume = volumeMatch ? volumeMatch[1].toUpperCase() : "Data";
       const verifiedRef = json.data.reference ?? reference;
 
-      if (supabase && phone && bundleId) {
-        await supabase.from("orders").upsert(
-          {
-            tracking_code: trackingCode,
-            network: net,
-            bundle_id: bundleId,
-            bundle_volume: bundleVolume,
-            price_ghs: amountGhs > 0 ? amountGhs : 1,
-            recipient_phone: phone,
-            recipient_name: meta?.recipient_name ?? null,
-            gift_note: meta?.gift_note ?? null,
-            payment_method: "Paystack",
-            payment_reference: verifiedRef,
-            status: "paid",
-            estimated_delivery: "Payment confirmed via Paystack",
-          },
-          { onConflict: "tracking_code" }
-        );
+      if (phone && bundleId) {
+        await saveStorefrontOrderSafe({
+          trackingCode,
+          network: net,
+          bundleId,
+          bundleVolume,
+          priceGhs: amountGhs > 0 ? amountGhs : 1,
+          recipientPhone: phone,
+          recipientName: meta?.recipient_name,
+          giftNote: meta?.gift_note,
+          paymentMethod: "Paystack",
+          paymentReference: verifiedRef,
+          status: "paid",
+          estimatedDelivery: "Payment confirmed via Paystack",
+        });
       }
 
       let fallbackStatus: OrderStep = "confirmed";

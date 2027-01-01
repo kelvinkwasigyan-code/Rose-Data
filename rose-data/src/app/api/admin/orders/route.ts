@@ -51,13 +51,20 @@ export async function GET(request: Request) {
     safePage * pageSize
   );
 
-  return NextResponse.json({
-    orders: paginated,
-    allFiltered: filtered,
-    total,
-    page: safePage,
-    totalPages,
-  });
+  return NextResponse.json(
+    {
+      orders: paginated,
+      allFiltered: filtered,
+      total,
+      page: safePage,
+      totalPages,
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, max-age=0",
+      },
+    }
+  );
 }
 
 export async function POST(request: Request) {

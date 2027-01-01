@@ -11,6 +11,7 @@ import {
   getAdminBundles,
   getStoreSettings,
   incrementPromoUsage,
+  saveStorefrontOrderSafe,
   validatePromoCode,
 } from "@/lib/admin-store";
 import { isBundleServerConfigured } from "@/lib/bundle-server";
@@ -183,23 +184,21 @@ export async function POST(request: Request) {
   let paymentReference = trackingCode;
 
   if (isImmediateConfirm) {
-    if (supabase) {
-      await supabase.from("orders").insert({
-        tracking_code: trackingCode,
-        network: bundle.network,
-        bundle_id: bundle.id,
-        bundle_volume: bundle.volume,
-        wholesale_cost_ghs: bundle.wholesaleCostGhs ?? 0,
-        price_ghs: finalPriceGhs,
-        recipient_phone: recipientPhone,
-        recipient_name: recipientName ?? null,
-        gift_note: giftNote ?? null,
-        payment_method: paymentMethod,
-        payment_reference: paymentReference,
-        status: order.status,
-        estimated_delivery: order.estimatedDelivery,
-      });
-    }
+    await saveStorefrontOrderSafe({
+      trackingCode,
+      network: bundle.network,
+      bundleId: bundle.id,
+      bundleVolume: bundle.volume,
+      wholesaleCostGhs: bundle.wholesaleCostGhs ?? 0,
+      priceGhs: finalPriceGhs,
+      recipientPhone,
+      recipientName,
+      giftNote,
+      paymentMethod,
+      paymentReference,
+      status: order.status,
+      estimatedDelivery: order.estimatedDelivery,
+    });
     if (appliedPromoId) {
       await incrementPromoUsage(appliedPromoId);
     }
@@ -290,23 +289,21 @@ export async function POST(request: Request) {
     );
   }
 
-  if (supabase) {
-    await supabase.from("orders").insert({
-      tracking_code: trackingCode,
-      network: bundle.network,
-      bundle_id: bundle.id,
-      bundle_volume: bundle.volume,
-      wholesale_cost_ghs: bundle.wholesaleCostGhs ?? 0,
-      price_ghs: finalPriceGhs,
-      recipient_phone: recipientPhone,
-      recipient_name: recipientName ?? null,
-      gift_note: giftNote ?? null,
-      payment_method: paymentMethod,
-      payment_reference: paystackJson.data.reference ?? paymentReference,
-      status: "placed",
-      estimated_delivery: order.estimatedDelivery,
-    });
-  }
+  await saveStorefrontOrderSafe({
+    trackingCode,
+    network: bundle.network,
+    bundleId: bundle.id,
+    bundleVolume: bundle.volume,
+    wholesaleCostGhs: bundle.wholesaleCostGhs ?? 0,
+    priceGhs: finalPriceGhs,
+    recipientPhone,
+    recipientName,
+    giftNote,
+    paymentMethod,
+    paymentReference: paystackJson.data.reference ?? paymentReference,
+    status: "placed",
+    estimatedDelivery: order.estimatedDelivery,
+  });
   if (appliedPromoId) {
     await incrementPromoUsage(appliedPromoId);
   }

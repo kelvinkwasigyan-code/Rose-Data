@@ -90,7 +90,8 @@ export async function PATCH(request: Request) {
   }
 
   const bundles = await getAdminBundles();
-  const existing = bundles.find((b) => b.id === body.id);
+  const targetId = body.id.trim().toUpperCase();
+  const existing = bundles.find((b) => b.id.trim().toUpperCase() === targetId);
   if (!existing) {
     return NextResponse.json({ error: "Bundle not found." }, { status: 404 });
   }

@@ -198,5 +198,9 @@ export async function GET(request: Request) {
     },
     recentOrders: filteredOrders.slice(0, 6),
     auditLogs,
+  }, {
+    headers: {
+      "Cache-Control": "no-store, max-age=0",
+    },
   });
 }
