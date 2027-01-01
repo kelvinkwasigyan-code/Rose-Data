@@ -34,8 +34,9 @@ export const metadata: Metadata = {
   title: "Rose Data",
   description: "Fast, pretty data bundles for MTN, Telecel & AT.",
   icons: {
-    icon: "/rose-storefront-app-logo.jpg",
-    apple: "/rose-storefront-app-logo.jpg",
+    icon: [{ url: "/rose-logo.png", type: "image/png" }],
+    shortcut: "/rose-logo.png",
+    apple: "/rose-logo.png",
   },
   appleWebApp: {
     capable: true,
