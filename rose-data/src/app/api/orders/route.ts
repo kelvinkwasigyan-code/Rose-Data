@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import type { OrderRecord, OrderStep } from "@/data/bundles";
-import { getAdminOrdersList, updateAdminOrderRecord } from "@/lib/admin-store";
+import {
+  getAdminOrdersList,
+  syncInFlightOrdersWithBundleServer,
+  updateAdminOrderRecord,
+} from "@/lib/admin-store";
 import {
   checkBundleServerOrderStatus,
   isBundleServerConfigured,
@@ -131,72 +135,8 @@ export async function GET(request: Request) {
     );
   }
 
-  if (supabase) {
-    let rows: Record<string, unknown>[] | null = null;
-    const { data, error } = await supabase
-      .from("orders")
-      .select(
-        "tracking_code, network, bundle_volume, price_ghs, recipient_phone, recipient_name, gift_note, payment_method, status, estimated_delivery, created_at"
-      )
-      .in("status", [
-        "paid",
-        "confirmed",
-        "processing",
-        "dispatched",
-        "delivered",
-        "failed",
-      ])
-      .order("created_at", { ascending: false })
-      .limit(25);
-
-    if (!error && data) {
-      rows = data as Record<string, unknown>[];
-    } else if (error) {
-      const { data: baseData, error: baseError } = await supabase
-        .from("orders")
-        .select(
-          "tracking_code, network, bundle_volume, price_ghs, recipient_phone, payment_method, status, created_at"
-        )
-        .in("status", [
-          "paid",
-          "confirmed",
-          "processing",
-          "dispatched",
-          "delivered",
-          "failed",
-        ])
-        .order("created_at", { ascending: false })
-        .limit(25);
-      if (!baseError && baseData) {
-        rows = baseData as Record<string, unknown>[];
-      }
-    }
-
-    if (rows && rows.length > 0) {
-      const orders: OrderRecord[] = rows.map((row) => ({
-        trackingCode: row.tracking_code as string,
-        network: row.network as OrderRecord["network"],
-        bundleVolume: row.bundle_volume as string,
-        priceGhs: Number(row.price_ghs),
-        phoneNumber: row.recipient_phone as string,
-        paymentMethod: row.payment_method as OrderRecord["paymentMethod"],
-        status: toOrderStep(String(row.status ?? "pending")),
-        createdAt: new Date(row.created_at as string).toLocaleString(),
-        estimatedDelivery:
-          (row.estimated_delivery as string) ?? "Order recorded",
-        ...(row.recipient_name
-          ? { recipientName: row.recipient_name as string }
-          : {}),
-        ...(row.gift_note ? { giftNote: row.gift_note as string } : {}),
-      }));
-      return NextResponse.json(
-        { orders },
-        { headers: { "Cache-Control": "no-store, max-age=0" } }
-      );
-    }
-  }
-
-  const { orders: adminOrders, fromDatabase } = await getAdminOrdersList();
+  const { orders: rawAdminOrders, fromDatabase } = await getAdminOrdersList();
+  const adminOrders = await syncInFlightOrdersWithBundleServer(rawAdminOrders);
   const realOrders = (
     fromDatabase
       ? adminOrders

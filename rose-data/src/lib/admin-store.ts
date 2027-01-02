@@ -13,6 +13,7 @@ import {
   type WebhookLogEntry,
 } from "./admin-types";
 import {
+  checkBundleServerOrderStatus,
   fetchAvailableBundles,
   getStockWalletBalance,
   isBundleServerConfigured,
@@ -1034,6 +1035,85 @@ export async function createManualOrderRecord(
       estimated_delivery: "Manual admin dispatch",
     });
   }
+}
+
+const lastOrderSyncMs = new Map<string, number>();
+
+export async function syncInFlightOrdersWithBundleServer(
+  orders: AdminOrder[]
+): Promise<AdminOrder[]> {
+  if (!isBundleServerConfigured() || orders.length === 0) return orders;
+
+  const now = Date.now();
+  const cutoff = now - 48 * 60 * 60 * 1000;
+  const targets = orders
+    .filter((o) => {
+      if (o.status !== "processing" && o.status !== "paid") return false;
+      if (o.providerReference?.startsWith("TEST-")) return false;
+      const createdMs = new Date(o.createdAt).getTime();
+      if (Number.isFinite(createdMs) && createdMs < cutoff) return false;
+      const last = lastOrderSyncMs.get(o.trackingCode) ?? 0;
+      return now - last >= 10_000;
+    })
+    .slice(0, 5);
+
+  if (targets.length === 0) return orders;
+
+  const updates = new Map<string, Partial<AdminOrder>>();
+  await Promise.allSettled(
+    targets.map(async (order) => {
+      lastOrderSyncMs.set(order.trackingCode, now);
+      const bs = await checkBundleServerOrderStatus(
+        order.providerReference || order.trackingCode
+      );
+      if (!bs.ok || !bs.status) return;
+      const raw = bs.status.toLowerCase();
+      let mapped: AdminOrderStatus | null = null;
+      let deliveryText = "";
+      if (raw === "delivered" || raw === "completed") {
+        mapped = "delivered";
+        deliveryText = "Delivered to SIM";
+      } else if (raw === "refunded") {
+        mapped = "refunded";
+        deliveryText =
+          bs.failureReason || "Refunded on Bundle Server to Stock Wallet";
+      } else if (raw === "failed" || raw === "cancelled") {
+        mapped = "failed";
+        deliveryText = bs.failureReason || "Delivery failed on Bundle Server";
+      } else if (raw === "processing") {
+        mapped = "processing";
+        deliveryText = "Dispatched via Bundle Server";
+      }
+
+      if (
+        mapped &&
+        (mapped !== order.status ||
+          (bs.providerReference && bs.providerReference !== order.providerReference))
+      ) {
+        await updateAdminOrderRecord(order.trackingCode, {
+          status: mapped,
+          providerReference: bs.providerReference ?? order.providerReference,
+          estimatedDelivery: deliveryText,
+          ...(mapped === "failed" || mapped === "refunded"
+            ? { adminNote: deliveryText }
+            : {}),
+        });
+        updates.set(order.trackingCode, {
+          status: mapped,
+          ...(bs.providerReference ? { providerReference: bs.providerReference } : {}),
+          ...(mapped === "failed" || mapped === "refunded"
+            ? { adminNote: deliveryText }
+            : {}),
+        });
+      }
+    })
+  );
+
+  if (updates.size === 0) return orders;
+  return orders.map((o) => {
+    const patch = updates.get(o.trackingCode);
+    return patch ? { ...o, ...patch } : o;
+  });
 }
 
 export async function deleteAdminOrderRecord(

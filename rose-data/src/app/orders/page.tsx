@@ -39,16 +39,23 @@ export default function OrdersPage() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/orders", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { orders?: OrderRecord[] } | null) => {
-        if (active && Array.isArray(data?.orders)) {
-          setApiOrders(data.orders);
-        }
-      })
-      .catch(() => {});
+    const poll = () => {
+      fetch("/api/orders", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { orders?: OrderRecord[] } | null) => {
+          if (active && Array.isArray(data?.orders)) {
+            setApiOrders(data.orders);
+          }
+        })
+        .catch(() => {});
+    };
+    poll();
+    const timer = window.setInterval(poll, 12000);
+    window.addEventListener("focus", poll);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", poll);
     };
   }, []);
 

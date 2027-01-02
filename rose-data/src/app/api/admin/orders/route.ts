@@ -5,6 +5,7 @@ import {
   deleteAdminOrderRecord,
   getAdminOrdersList,
   recordAuditLog,
+  syncInFlightOrdersWithBundleServer,
   updateAdminOrderRecord,
 } from "@/lib/admin-store";
 import type { AdminOrderStatus } from "@/lib/admin-types";
@@ -27,7 +28,8 @@ export async function GET(request: Request) {
   const page = Math.max(1, Number(searchParams.get("page") ?? 1));
   const pageSize = Math.min(50, Math.max(5, Number(searchParams.get("pageSize") ?? 10)));
 
-  const { orders } = await getAdminOrdersList();
+  const { orders: rawOrders } = await getAdminOrdersList();
+  const orders = await syncInFlightOrdersWithBundleServer(rawOrders);
 
   const filtered = orders.filter((order) => {
     if (network !== "All" && order.network !== network) return false;
@@ -92,7 +94,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const { orders } = await getAdminOrdersList();
+  const { orders: rawOrders } = await getAdminOrdersList();
+  const orders = await syncInFlightOrdersWithBundleServer(rawOrders);
   const target = orders.find((o) => o.trackingCode === trackingCode);
   if (!target) {
     return NextResponse.json({ error: "Order not found." }, { status: 404 });

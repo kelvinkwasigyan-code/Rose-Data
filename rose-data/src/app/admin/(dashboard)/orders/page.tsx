@@ -149,7 +149,7 @@ export default function AdminOrdersPage() {
     });
 
     const poll = () => {
-      fetch(`/api/admin/orders?${params.toString()}`)
+      fetch(`/api/admin/orders?${params.toString()}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then(
           (

@@ -12,6 +12,7 @@ import {
   getBundleServerStockSummary,
   getStoreSettings,
   getWebhookLogs,
+  syncInFlightOrdersWithBundleServer,
 } from "@/lib/admin-store";
 import type { AdminTimeframe } from "@/lib/admin-types";
 import { isBundleServerConfigured } from "@/lib/bundle-server";
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
       ? rawRange
       : "all";
 
-  const [{ orders, fromDatabase }, stockWallet, auditLogs, webhookLogs, settings] =
+  const [{ orders: rawOrders, fromDatabase }, stockWallet, auditLogs, webhookLogs, settings] =
     await Promise.all([
       getAdminOrdersList(),
       getBundleServerStockSummary(),
@@ -61,6 +62,7 @@ export async function GET(request: Request) {
       getWebhookLogs(),
       getStoreSettings(),
     ]);
+  const orders = await syncInFlightOrdersWithBundleServer(rawOrders);
 
   const now = new Date();
   const startOfToday = new Date(now);
