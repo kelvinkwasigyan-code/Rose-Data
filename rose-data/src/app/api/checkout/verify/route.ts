@@ -115,12 +115,27 @@ export async function GET(request: Request) {
 
         if (existing.status === "placed" || existing.status === "pending") {
           const verifiedRef = json.data.reference ?? reference;
-          const { data: claimedRows, error: claimErr } = await supabase
+          let { data: claimedRows, error: claimErr } = await supabase
             .from("orders")
             .update({ status: "paid" })
             .eq("tracking_code", trackingCode)
             .in("status", ["placed", "pending"])
             .select("tracking_code");
+
+          if (
+            claimErr &&
+            (claimErr.code === "23514" ||
+              claimErr.message.includes("orders_status_check"))
+          ) {
+            const legacyClaim = await supabase
+              .from("orders")
+              .update({ status: "confirmed" })
+              .eq("tracking_code", trackingCode)
+              .in("status", ["placed", "pending"])
+              .select("tracking_code");
+            claimedRows = legacyClaim.data;
+            claimErr = legacyClaim.error;
+          }
 
           if (claimErr || (Array.isArray(claimedRows) && claimedRows.length > 0)) {
             await updateAdminOrderRecord(trackingCode, {

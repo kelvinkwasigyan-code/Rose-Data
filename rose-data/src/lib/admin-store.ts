@@ -756,7 +756,11 @@ export async function getAdminOrdersList(): Promise<{
           (row.payment_reference as string) ?? (row.tracking_code as string),
         providerReference: (row.provider_reference as string) ?? undefined,
         supplier: "Bundle Server",
-        status: normalizeOrderStatus(row.status as string),
+        status: normalizeOrderStatus(
+          row.status as string,
+          (row.admin_note as string) ?? undefined,
+          (row.estimated_delivery as string) ?? undefined
+        ),
         adminNote: (row.admin_note as string) ?? undefined,
         createdAt: row.created_at as string,
       }));
@@ -835,31 +839,67 @@ export async function saveStorefrontOrderSafe(input: {
   );
 
   if (error) {
-    // Fallback for older orders table missing optional columns
-    const { error: baseErr } = await supabase.from("orders").upsert(
+    const retryStatus =
+      error.code === "23514" || error.message.includes("orders_status_check")
+        ? toLegacyOrderStatus(input.status)
+        : input.status;
+
+    const { error: retryErr } = await supabase.from("orders").upsert(
       {
         tracking_code: input.trackingCode,
         network: input.network,
         bundle_id: input.bundleId,
         bundle_volume: input.bundleVolume,
+        wholesale_cost_ghs: input.wholesaleCostGhs ?? 0,
         price_ghs: input.priceGhs,
         recipient_phone: input.recipientPhone,
+        recipient_name: input.recipientName ?? null,
+        gift_note: input.giftNote ?? null,
         payment_method: input.paymentMethod,
-        status: input.status,
+        payment_reference: input.paymentReference,
+        status: retryStatus,
         estimated_delivery: input.estimatedDelivery,
       },
       { onConflict: "tracking_code" }
     );
-    if (baseErr) {
-      console.error("Failed to save order to Supabase:", baseErr.message);
+
+    if (retryErr) {
+      // Fallback for older orders table missing optional columns
+      const { error: baseErr } = await supabase.from("orders").upsert(
+        {
+          tracking_code: input.trackingCode,
+          network: input.network,
+          bundle_id: input.bundleId,
+          bundle_volume: input.bundleVolume,
+          price_ghs: input.priceGhs,
+          recipient_phone: input.recipientPhone,
+          payment_method: input.paymentMethod,
+          status: retryStatus,
+          estimated_delivery: input.estimatedDelivery,
+        },
+        { onConflict: "tracking_code" }
+      );
+      if (baseErr) {
+        console.error("Failed to save order to Supabase:", baseErr.message);
+      }
     }
   }
 }
 
-function normalizeOrderStatus(raw: string): AdminOrderStatus {
-  if (raw === "placed") return "pending";
+function normalizeOrderStatus(
+  raw: string,
+  adminNote?: string,
+  estimatedDelivery?: string
+): AdminOrderStatus {
+  if (raw === "placed") {
+    const note = `${adminNote ?? ""} ${estimatedDelivery ?? ""}`.toLowerCase();
+    if (note.includes("refund")) return "refunded";
+    if (note.includes("fail") || note.includes("identical order")) return "failed";
+    return "pending";
+  }
   if (raw === "confirmed") return "paid";
   if (raw === "dispatched") return "processing";
+  if (raw === "on_hold") return "failed";
   if (
     raw === "pending" ||
     raw === "paid" ||
@@ -871,6 +911,14 @@ function normalizeOrderStatus(raw: string): AdminOrderStatus {
     return raw;
   }
   return "pending";
+}
+
+function toLegacyOrderStatus(status: string): string {
+  if (status === "paid") return "confirmed";
+  if (status === "processing") return "dispatched";
+  if (status === "pending") return "placed";
+  if (status === "delivered") return "delivered";
+  return "placed";
 }
 
 export async function updateAdminOrderRecord(
@@ -924,20 +972,36 @@ export async function updateAdminOrderRecord(
       .eq("tracking_code", trackingCode);
 
     if (error) {
-      // Fallback for older orders table missing optional columns
-      const coreUpdate: Record<string, unknown> = {
-        ...(patch.status ? { status: patch.status } : {}),
-        ...(patch.estimatedDelivery !== undefined
-          ? { estimated_delivery: patch.estimatedDelivery }
-          : {}),
-      };
-      if (Object.keys(coreUpdate).length > 0) {
-        const { error: coreErr } = await supabase
-          .from("orders")
-          .update(coreUpdate)
-          .eq("tracking_code", trackingCode);
-        if (coreErr) {
-          console.error("Failed to update order in Supabase:", coreErr.message);
+      const mappedStatus =
+        patch.status &&
+        (error.code === "23514" || error.message.includes("orders_status_check"))
+          ? toLegacyOrderStatus(patch.status)
+          : patch.status;
+
+      const { error: statusRetryErr } = await supabase
+        .from("orders")
+        .update({
+          ...fullUpdate,
+          ...(mappedStatus ? { status: mappedStatus } : {}),
+        })
+        .eq("tracking_code", trackingCode);
+
+      if (statusRetryErr) {
+        // Fallback for older orders table missing optional columns
+        const coreUpdate: Record<string, unknown> = {
+          ...(mappedStatus ? { status: mappedStatus } : {}),
+          ...(patch.estimatedDelivery !== undefined
+            ? { estimated_delivery: patch.estimatedDelivery }
+            : {}),
+        };
+        if (Object.keys(coreUpdate).length > 0) {
+          const { error: coreErr } = await supabase
+            .from("orders")
+            .update(coreUpdate)
+            .eq("tracking_code", trackingCode);
+          if (coreErr) {
+            console.error("Failed to update order in Supabase:", coreErr.message);
+          }
         }
       }
     }
