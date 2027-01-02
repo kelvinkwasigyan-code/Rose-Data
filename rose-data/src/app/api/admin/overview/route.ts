@@ -7,6 +7,7 @@ import {
 } from "@/data/bundles";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
+  getAdminBundles,
   getAdminOrdersList,
   getAuditLogs,
   getBundleServerStockSummary,
@@ -54,15 +55,25 @@ export async function GET(request: Request) {
       ? rawRange
       : "all";
 
-  const [{ orders: rawOrders, fromDatabase }, stockWallet, auditLogs, webhookLogs, settings] =
-    await Promise.all([
-      getAdminOrdersList(),
-      getBundleServerStockSummary(),
-      getAuditLogs(),
-      getWebhookLogs(),
-      getStoreSettings(),
-    ]);
+  const [
+    { orders: rawOrders, fromDatabase },
+    stockWallet,
+    auditLogs,
+    webhookLogs,
+    settings,
+    adminBundles,
+  ] = await Promise.all([
+    getAdminOrdersList(),
+    getBundleServerStockSummary(),
+    getAuditLogs(),
+    getWebhookLogs(),
+    getStoreSettings(),
+    getAdminBundles(),
+  ]);
   const orders = await syncInFlightOrdersWithBundleServer(rawOrders);
+  const wholesaleById = new Map(
+    adminBundles.map((b) => [b.id.toUpperCase(), b.wholesaleCostGhs])
+  );
 
   const now = new Date();
   const startOfToday = new Date(now);
@@ -86,10 +97,13 @@ export async function GET(request: Request) {
 
   const grossRevenueGhs = paidInRange.reduce((s, o) => s + o.priceGhs, 0);
   const todaysRevenueGhs = paidToday.reduce((s, o) => s + o.priceGhs, 0);
-  const netProfitGhs = paidInRange.reduce(
-    (s, o) => s + Math.max(0, o.priceGhs - o.wholesaleCostGhs),
-    0
-  );
+  const netProfitGhs = paidInRange.reduce((s, o) => {
+    const wholesale =
+      o.wholesaleCostGhs > 0
+        ? o.wholesaleCostGhs
+        : (wholesaleById.get(o.bundleId.toUpperCase()) ?? 0);
+    return s + Math.max(0, o.priceGhs - wholesale);
+  }, 0);
 
   const deliveredCount = filteredOrders.filter(
     (o) => o.status === "delivered"

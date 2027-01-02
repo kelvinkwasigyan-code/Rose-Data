@@ -238,16 +238,11 @@ export default function AdminOverviewPage() {
           </div>
           <div className="mt-3">
             <p className="font-sans text-lg font-bold text-[#064E3B] tabular-slashed sm:text-2xl">
-              {data
-                ? `GHS ${(data.stockWallet.configured
-                    ? data.stockWallet.earnedProfitGhs
-                    : data.kpis.netProfitGhs
-                  ).toFixed(2)}`
-                : "—"}
+              {data ? `GHS ${data.kpis.netProfitGhs.toFixed(2)}` : "—"}
             </p>
             <p className="mt-1 text-xs font-medium text-[#065F46] tabular-slashed">
               {data?.stockWallet.configured
-                ? `Synced from reseller console • Storefront: GHS ${data.kpis.netProfitGhs.toFixed(2)}`
+                ? `Net profit after wholesale • Console: GHS ${data.stockWallet.earnedProfitGhs.toFixed(2)}`
                 : "Net margin after wholesale cost"}
             </p>
           </div>
