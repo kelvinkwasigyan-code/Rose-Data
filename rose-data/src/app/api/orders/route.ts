@@ -135,20 +135,37 @@ export async function GET(request: Request) {
     );
   }
 
-  const { orders: rawAdminOrders, fromDatabase } = await getAdminOrdersList();
-  const adminOrders = await syncInFlightOrdersWithBundleServer(rawAdminOrders);
-  const realOrders = (
-    fromDatabase
-      ? adminOrders
-      : adminOrders.filter(
-          (o) => !["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(o.trackingCode)
-        )
-  ).filter(
+  const codesParam = searchParams.get("codes")?.trim() ?? "";
+  const requestedCodes = Array.from(
+    new Set(
+      codesParam
+        .split(",")
+        .map((c) => c.trim().toUpperCase())
+        .filter((c) => /^RD-[A-Z0-9]{3,12}$/.test(c))
+    )
+  ).slice(0, 25);
+
+  if (requestedCodes.length === 0) {
+    return NextResponse.json(
+      { orders: [] },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
+
+  const requestedSet = new Set(requestedCodes);
+  const { orders: rawAdminOrders } = await getAdminOrdersList();
+  const deviceRawOrders = rawAdminOrders.filter((o) =>
+    requestedSet.has(o.trackingCode.toUpperCase())
+  );
+  const syncedDeviceOrders =
+    await syncInFlightOrdersWithBundleServer(deviceRawOrders);
+  const realOrders = syncedDeviceOrders.filter(
     (o) =>
       o.status === "paid" ||
       o.status === "processing" ||
       o.status === "delivered" ||
-      o.status === "failed"
+      o.status === "failed" ||
+      o.status === "refunded"
   );
 
   return NextResponse.json(

@@ -18,6 +18,7 @@ import {
   getRecentOrdersSnapshot,
   markAllOrdersSeen,
   NETWORK_META,
+  saveRecentOrder,
   type NetworkId,
   type OrderRecord,
 } from "@/data/bundles";
@@ -40,11 +41,30 @@ export default function OrdersPage() {
   useEffect(() => {
     let active = true;
     const poll = () => {
-      fetch("/api/orders", { cache: "no-store" })
+      const deviceCodes = getRecentOrdersSnapshot()
+        .filter(
+          (o) =>
+            o.status !== "placed" &&
+            !["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(o.trackingCode)
+        )
+        .map((o) => o.trackingCode)
+        .slice(0, 25);
+
+      if (deviceCodes.length === 0) {
+        if (active) setApiOrders([]);
+        return;
+      }
+
+      fetch(`/api/orders?codes=${encodeURIComponent(deviceCodes.join(","))}`, {
+        cache: "no-store",
+      })
         .then((res) => (res.ok ? res.json() : null))
         .then((data: { orders?: OrderRecord[] } | null) => {
           if (active && Array.isArray(data?.orders)) {
             setApiOrders(data.orders);
+            for (const ord of data.orders) {
+              saveRecentOrder(ord);
+            }
           }
         })
         .catch(() => {});
@@ -61,14 +81,16 @@ export default function OrdersPage() {
 
   const allOrders = useMemo(() => {
     const byCode = new Map<string, OrderRecord>();
-    for (const order of apiOrders) {
-      byCode.set(order.trackingCode, order);
-    }
     for (const order of recentOrders) {
       if (
         order.status !== "placed" &&
         !["RD-1049", "RD-2084", "RD-2103", "RD-2118"].includes(order.trackingCode)
       ) {
+        byCode.set(order.trackingCode, order);
+      }
+    }
+    for (const order of apiOrders) {
+      if (byCode.has(order.trackingCode)) {
         byCode.set(order.trackingCode, order);
       }
     }
