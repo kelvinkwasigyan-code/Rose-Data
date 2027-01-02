@@ -3,6 +3,25 @@ import type { NetworkId, NetworkStatusMap } from "@/data/bundles";
 export type SupplierId = "Bundle Server";
 export type AdminTimeframe = "all" | "today" | "7d" | "30d";
 
+export const ADMIN_NUMBER = "0537929263";
+
+export function isAdminNumberManualOrder(order: {
+  phoneNumber: string;
+  paystackReference?: string;
+  adminNote?: string;
+}): boolean {
+  const digits = order.phoneNumber.replace(/\D/g, "");
+  const normalized =
+    digits.length === 12 && digits.startsWith("233")
+      ? `0${digits.slice(3)}`
+      : digits;
+  if (normalized !== ADMIN_NUMBER) return false;
+  return Boolean(
+    order.paystackReference?.startsWith("MANUAL-") ||
+      order.adminNote?.toLowerCase().includes("admin number")
+  );
+}
+
 export type AdminOrderStatus =
   | "pending"
   | "paid"

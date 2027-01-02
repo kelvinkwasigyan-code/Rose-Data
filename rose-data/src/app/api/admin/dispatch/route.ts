@@ -6,7 +6,7 @@ import {
   getStoreSettings,
   recordAuditLog,
 } from "@/lib/admin-store";
-import type { AdminOrder } from "@/lib/admin-types";
+import { ADMIN_NUMBER, type AdminOrder } from "@/lib/admin-types";
 import { dispatchBundleOrder } from "@/lib/fulfillment";
 
 export async function POST(request: Request) {
@@ -30,7 +30,11 @@ export async function POST(request: Request) {
     adminNote?: string;
   };
 
-  const phone = (body.phoneNumber ?? "").replace(/\D/g, "");
+  const rawDigits = (body.phoneNumber ?? "").replace(/\D/g, "");
+  const phone =
+    rawDigits.length === 12 && rawDigits.startsWith("233")
+      ? `0${rawDigits.slice(3)}`
+      : rawDigits;
   if (!/^0\d{9}$/.test(phone)) {
     return NextResponse.json(
       { error: "Enter a valid 10-digit Ghana phone number starting with 0." },
@@ -47,6 +51,7 @@ export async function POST(request: Request) {
     );
   }
 
+  const isAdminNumber = phone === ADMIN_NUMBER;
   const trackingCode = `RD-${Math.floor(1000 + Math.random() * 9000)}`;
   const dispatch = await dispatchBundleOrder({
     trackingCode,
@@ -54,7 +59,9 @@ export async function POST(request: Request) {
     bundleId: bundle.id,
     volume: bundle.volume,
     recipientPhone: phone,
-    customerName: body.recipientName?.trim() || undefined,
+    customerName:
+      body.recipientName?.trim() ||
+      (isAdminNumber ? "Admin Number" : undefined),
   });
 
   const order: AdminOrder = {
@@ -65,13 +72,19 @@ export async function POST(request: Request) {
     wholesaleCostGhs: bundle.wholesaleCostGhs,
     priceGhs: bundle.priceGhs,
     phoneNumber: phone,
-    recipientName: body.recipientName?.trim() || undefined,
+    recipientName:
+      body.recipientName?.trim() ||
+      (isAdminNumber ? "Admin Number" : undefined),
     paymentMethod: "MoMo",
     paystackReference: `MANUAL-${trackingCode}`,
     providerReference: dispatch.providerRef,
     supplier: "Bundle Server",
     status: dispatch.dispatched ? "processing" : "failed",
-    adminNote: body.adminNote?.trim() || "Manual admin dispatch",
+    adminNote:
+      body.adminNote?.trim() ||
+      (isAdminNumber
+        ? "Admin Number (manual dispatch — no profit)"
+        : "Manual admin dispatch"),
     createdAt: new Date().toISOString(),
   };
 

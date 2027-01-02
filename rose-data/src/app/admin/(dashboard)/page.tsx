@@ -15,7 +15,11 @@ import {
   ManualDispatchModal,
   PaystackPaymentsModal,
 } from "@/components/admin/AdminModals";
-import type { AdminOverviewPayload, AdminTimeframe } from "@/lib/admin-types";
+import {
+  isAdminNumberManualOrder,
+  type AdminOverviewPayload,
+  type AdminTimeframe,
+} from "@/lib/admin-types";
 
 const TIMEFRAME_OPTIONS: { id: AdminTimeframe; label: string }[] = [
   { id: "all", label: "All Time" },
@@ -329,6 +333,7 @@ export default function AdminOverviewPage() {
                   <p className="truncate text-xs font-medium text-[#7A5965] tabular-slashed">
                     {order.phoneNumber} • GHS {order.priceGhs.toFixed(2)} via{" "}
                     {order.paymentMethod}
+                    {isAdminNumberManualOrder(order) ? " • Admin Number" : ""}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2.5">

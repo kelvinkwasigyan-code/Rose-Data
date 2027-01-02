@@ -13,7 +13,11 @@ import {
   X,
 } from "lucide-react";
 import { NETWORK_META, type NetworkId } from "@/data/bundles";
-import type { AdminOrder, AdminOrderStatus } from "@/lib/admin-types";
+import {
+  isAdminNumberManualOrder,
+  type AdminOrder,
+  type AdminOrderStatus,
+} from "@/lib/admin-types";
 
 const ORDER_STATUSES: AdminOrderStatus[] = [
   "pending",
@@ -522,6 +526,11 @@ export default function AdminOrdersPage() {
                           {order.recipientName}
                         </p>
                       )}
+                      {isAdminNumberManualOrder(order) && (
+                        <span className="mt-0.5 inline-flex rounded-full border border-[#F3DCE3] bg-[#FCE7EE] px-2 py-0.5 text-[10px] font-bold text-[#D64572]">
+                          Admin Number
+                        </span>
+                      )}
                     </td>
 
                     <td className="px-4 py-3 font-bold text-[#2E1A22] tabular-slashed">
@@ -594,6 +603,11 @@ export default function AdminOrdersPage() {
                 >
                   {order.phoneNumber}
                 </button>
+                {isAdminNumberManualOrder(order) && (
+                  <span className="mt-1 inline-flex rounded-full border border-[#F3DCE3] bg-[#FCE7EE] px-2 py-0.5 text-[10px] font-bold text-[#D64572]">
+                    Admin Number
+                  </span>
+                )}
               </div>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${statusPillStyle(

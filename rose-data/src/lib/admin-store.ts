@@ -1012,29 +1012,26 @@ export async function updateAdminOrderRecord(
 export async function createManualOrderRecord(
   order: AdminOrder
 ): Promise<void> {
-  memoryOrders = [order, ...memoryOrders];
-
-  const supabase = getSupabaseAdmin();
-  if (supabase) {
-    await supabase.from("orders").insert({
-      tracking_code: order.trackingCode,
-      network: order.network,
-      bundle_id: order.bundleId,
-      bundle_volume: order.bundleVolume,
-      wholesale_cost_ghs: order.wholesaleCostGhs,
-      price_ghs: order.priceGhs,
-      recipient_phone: order.phoneNumber,
-      recipient_name: order.recipientName || null,
-      gift_note: order.giftNote || null,
-      payment_method: order.paymentMethod,
-      payment_reference: order.paystackReference,
-      provider_reference: order.providerReference || null,
-      supplier: order.supplier,
-      admin_note: order.adminNote || null,
-      status: order.status,
-      estimated_delivery: "Manual admin dispatch",
-    });
-  }
+  await saveStorefrontOrderSafe({
+    trackingCode: order.trackingCode,
+    network: order.network,
+    bundleId: order.bundleId,
+    bundleVolume: order.bundleVolume,
+    wholesaleCostGhs: order.wholesaleCostGhs,
+    priceGhs: order.priceGhs,
+    recipientPhone: order.phoneNumber,
+    recipientName: order.recipientName,
+    giftNote: order.giftNote,
+    paymentMethod: order.paymentMethod,
+    paymentReference: order.paystackReference,
+    status: order.status,
+    estimatedDelivery: "Manual admin dispatch",
+  });
+  await updateAdminOrderRecord(order.trackingCode, {
+    status: order.status,
+    providerReference: order.providerReference,
+    adminNote: order.adminNote,
+  });
 }
 
 const lastOrderSyncMs = new Map<string, number>();

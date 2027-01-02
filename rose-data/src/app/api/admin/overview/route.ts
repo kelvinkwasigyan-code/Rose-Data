@@ -15,7 +15,10 @@ import {
   getWebhookLogs,
   syncInFlightOrdersWithBundleServer,
 } from "@/lib/admin-store";
-import type { AdminTimeframe } from "@/lib/admin-types";
+import {
+  isAdminNumberManualOrder,
+  type AdminTimeframe,
+} from "@/lib/admin-types";
 import { isBundleServerConfigured } from "@/lib/bundle-server";
 import { getPaystackSecretKey } from "@/lib/paystack";
 import { getSupabaseAdmin } from "@/lib/supabase";
@@ -89,11 +92,15 @@ export async function GET(request: Request) {
   const isPaidActive = (status: string) =>
     status !== "pending" && status !== "failed" && status !== "refunded";
 
-  const paidInRange = filteredOrders.filter((o) => isPaidActive(o.status));
+  const paidInRange = filteredOrders.filter(
+    (o) => isPaidActive(o.status) && !isAdminNumberManualOrder(o)
+  );
   const todayOrders = orders.filter(
     (o) => new Date(o.createdAt).getTime() >= todayMs
   );
-  const paidToday = todayOrders.filter((o) => isPaidActive(o.status));
+  const paidToday = todayOrders.filter(
+    (o) => isPaidActive(o.status) && !isAdminNumberManualOrder(o)
+  );
 
   const grossRevenueGhs = paidInRange.reduce((s, o) => s + o.priceGhs, 0);
   const todaysRevenueGhs = paidToday.reduce((s, o) => s + o.priceGhs, 0);
