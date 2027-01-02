@@ -32,7 +32,9 @@ export default function AdminOverviewPage() {
   const [announceOpen, setAnnounceOpen] = useState(false);
 
   const loadOverview = async (range: AdminTimeframe = timeframe) => {
-    const res = await fetch(`/api/admin/overview?range=${range}`);
+    const res = await fetch(`/api/admin/overview?range=${range}`, {
+      cache: "no-store",
+    });
     if (res.ok) {
       const json = (await res.json()) as AdminOverviewPayload;
       setData(json);
@@ -42,7 +44,7 @@ export default function AdminOverviewPage() {
   useEffect(() => {
     let active = true;
     const poll = () => {
-      fetch(`/api/admin/overview?range=${timeframe}`)
+      fetch(`/api/admin/overview?range=${timeframe}`, { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : null))
         .then((json: AdminOverviewPayload | null) => {
           if (active && json) setData(json);

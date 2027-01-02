@@ -30,7 +30,7 @@ function parseGbVolume(volume: string): number {
 function getCutoffTimestamp(range: AdminTimeframe, now: Date): number {
   if (range === "today") {
     const start = new Date(now);
-    start.setHours(0, 0, 0, 0);
+    start.setUTCHours(0, 0, 0, 0);
     return start.getTime();
   }
   if (range === "7d") {
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
 
   const now = new Date();
   const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
+  startOfToday.setUTCHours(0, 0, 0, 0);
   const todayMs = startOfToday.getTime();
   const cutoffMs = getCutoffTimestamp(timeframe, now);
 
