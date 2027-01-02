@@ -151,7 +151,7 @@ export async function fetchAvailableBundles(): Promise<
         priceGhs: wholesale,
         validity: cleanValidity,
         tagline: getBundleTagline(capacity, network),
-        popular: capacity === 5,
+        popular: capacity === 4,
       });
     }
 

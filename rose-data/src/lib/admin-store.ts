@@ -362,6 +362,7 @@ export async function getAdminBundles(): Promise<AdminBundle[]> {
             wholesaleCostGhs: p.wholesaleCostGhs,
             validity: p.validity || existing.validity,
             tagline: p.tagline || existing.tagline,
+            popular: p.popular,
           };
         }
         return {

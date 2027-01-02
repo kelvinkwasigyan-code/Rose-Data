@@ -170,7 +170,6 @@ export const MOCK_ADMIN_BUNDLES: AdminBundle[] = [
     validity: "90 Days",
     tagline: "Our best-selling everyday MTN data pack",
     inStock: true,
-    popular: true,
   },
   {
     id: "mtn-10gb",
@@ -201,7 +200,6 @@ export const MOCK_ADMIN_BUNDLES: AdminBundle[] = [
     validity: "30 Days",
     tagline: "High-speed reels, FaceTime & downloads",
     inStock: true,
-    popular: true,
   },
   {
     id: "telecel-12gb",
@@ -232,7 +230,6 @@ export const MOCK_ADMIN_BUNDLES: AdminBundle[] = [
     validity: "90 Days",
     tagline: "Effortless streaming & weekend bingeing",
     inStock: true,
-    popular: true,
   },
   {
     id: "at-15gb",

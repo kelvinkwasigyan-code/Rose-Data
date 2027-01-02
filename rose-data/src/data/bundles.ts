@@ -193,7 +193,6 @@ export const DATA_BUNDLES: DataBundle[] = [
     priceGhs: 25.0,
     validity: "90 Days",
     tagline: "Our best-selling everyday MTN data pack",
-    popular: true,
   },
   {
     id: "mtn-10gb",
@@ -218,7 +217,6 @@ export const DATA_BUNDLES: DataBundle[] = [
     priceGhs: 24.0,
     validity: "30 Days",
     tagline: "High-speed reels, FaceTime & downloads",
-    popular: true,
   },
   {
     id: "telecel-12gb",
@@ -243,7 +241,6 @@ export const DATA_BUNDLES: DataBundle[] = [
     priceGhs: 21.0,
     validity: "90 Days",
     tagline: "Effortless streaming & weekend bingeing",
-    popular: true,
   },
   {
     id: "at-15gb",
